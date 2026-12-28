@@ -21,7 +21,10 @@ jobs:
   - {type: passiveScan-config, rules: [{id: 10202, name: Absence of Anti-CSRF Tokens, threshold: "off"}]}
   - {type: spider, parameters: {context: khanya, url: "http://localhost:8100", maxDuration: 2, maxDepth: 6}}
   - {type: passiveScan-wait, parameters: {maxDuration: 1}}
-  - {type: activeScan, parameters: {context: khanya, maxScanDurationInMins: 8, threadPerHost: 6}}
+  # Rule 10106 is off because this copy of the site runs on this machine without HTTPS, on purpose.
+  - type: activeScan
+    parameters: {context: khanya, maxScanDurationInMins: 8, threadPerHost: 6}
+    policyDefinition: {rules: [{id: 10106, name: HTTP Only Site, threshold: "off"}]}
   - type: requestor
     requests:
       - url: "http://localhost:8100/account/settings"
@@ -29,7 +32,9 @@ jobs:
         headers: ["Content-Type:application/x-www-form-urlencoded"]
         data: "display_name=Naledi&level=beginner"
         responseCode: 303
-  - {type: activeScan, parameters: {context: settings, maxScanDurationInMins: 2, threadPerHost: 6}}
+  - type: activeScan
+    parameters: {context: settings, maxScanDurationInMins: 2, threadPerHost: 6}
+    policyDefinition: {rules: [{id: 10106, name: HTTP Only Site, threshold: "off"}]}
   - {type: report, parameters: {template: traditional-html, reportDir: /zap/wrk, reportFile: report.html}}
   - {type: report, parameters: {template: traditional-json, reportDir: /zap/wrk, reportFile: report.json}}
   - {type: exitStatus, parameters: {errorLevel: Medium, warnLevel: Low}}

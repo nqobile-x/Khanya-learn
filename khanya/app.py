@@ -10,6 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
+from sqlalchemy.orm.exc import ObjectDeletedError, StaleDataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -76,6 +77,11 @@ def create_app() -> FastAPI:
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, _exc: RequestValidationError):
         return _error(request, 422, "Something in that form wasn't filled in the way we expected. Check it and try again.")
+
+    @app.exception_handler(StaleDataError)
+    @app.exception_handler(ObjectDeletedError)
+    async def gone(request: Request, _exc: Exception):  # deleted in another tab between our look and our change
+        return _error(request, 404, "")
 
     @app.exception_handler(Exception)
     async def unexpected(request: Request, _exc: Exception):

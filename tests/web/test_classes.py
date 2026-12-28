@@ -95,3 +95,23 @@ def test_deleting_a_class_keeps_learner_progress(group, db):
     teacher.post(f"{address}/delete")
     assert db.scalar(select(Deadline)) is None
     assert "Lesson 1, Functions and control flow: done" in learner.get("/").text
+
+
+@pytest.mark.parametrize("action", ["code", "delete"])
+def test_a_class_deleted_in_another_tab_is_not_found_rather_than_an_error(group, monkeypatch, action):
+    from khanya import classes
+    from khanya import db as database
+
+    teacher, _, address = group
+    found = classes._owned
+
+    def deleted_just_after(db, user, class_id):
+        owned = found(db, user, class_id)
+        db.rollback()  # lets SQLite accept the other tab's delete
+        with database.new_session() as other:
+            other.delete(other.get(Class, class_id))
+            other.commit()
+        return owned
+
+    monkeypatch.setattr(classes, "_owned", deleted_just_after)
+    assert teacher.post(f"{address}/{action}").status_code == 404
