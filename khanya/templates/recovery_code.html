@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Save your recovery code · Khanya Learn{% endblock %}
+{% block main %}
+<div class="narrow">
+<h1>{{ 'Save this code' if new else 'Your password is changed' }}</h1>
+<p>{% if not new %}Your old recovery code no longer works. Save this new one. {% endif %}It's the only way back in if you forget your password, and we show it once.</p>
+<p class="recovery code-text" id="recovery">{{ code }}</p>
+<p class="actions"><button type="button" class="quiet" data-copy="recovery" hidden>Copy code</button></p>
+<p>Write it down, or keep it in a password manager. Anyone who has it can get into your account.</p>
+<p><a class="button" href="/">I've saved it</a></p>
+</div>
+{% endblock %}

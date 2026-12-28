@@ -1,0 +1,52 @@
+[project]
+name = "khanya-learn"
+version = "0.1.0"
+description = "A learning platform that shows learners what is due, what they are weak at, and quizzes them on it."
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20,<2",
+    "argon2-cffi>=25.1,<26",
+    "fastapi>=0.170,<1",
+    "groq>=1.7,<2",
+    "httpx>=0.29,<1",
+    "jinja2>=3.1.6,<4",
+    "psycopg[binary]>=3.3,<4",
+    "python-multipart>=0.0.37",
+    "sqlalchemy>=2.1,<2.2",
+    "tzdata>=2026.6",
+    "uvicorn>=0.58,<1",
+]
+
+[dependency-groups]
+dev = [
+    "numpy>=2.4,<3",
+    "pandas>=3.0,<4",
+    "pip-audit>=2.10,<3",
+    "pytest>=9.2,<10",
+    "pytest-xdist>=3.8,<4",
+    "ruff>=0.17,<0.18",
+]
+e2e = [
+    "axe-playwright-python>=0.1.10,<0.2",
+    "pytest-playwright>=0.7,<1",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests/unit", "tests/web", "tests/js"]
+addopts = "-q -n auto"
+
+[tool.ruff]
+line-length = 130
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "S", "UP", "I"]
+ignore = ["B008", "S101", "E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"khanya/static/py/challenge_harness.py" = ["S102", "UP", "E"]
+"khanya/tutor/challenge_bank.py" = ["E", "UP"]

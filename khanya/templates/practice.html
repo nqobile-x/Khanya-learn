@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Practice · Khanya Learn{% endblock %}
+{% block main %}
+<h1>Practice</h1>
+<div class="two">
+  <section class="offer"><h2>Quiz me</h2><p>Five questions chosen from your courses. The ones you missed come first.</p>
+    {% if tracks %}<form method="post" action="/quiz"><button>Quiz me on 5</button></form>{% else %}<p><a class="button" href="/courses">Choose a course first</a></p>{% endif %}</section>
+  <section class="offer"><h2>Mock interview</h2><p>Five questions in {{ minutes }} minutes, easy to hard. Answers and explanations open at the end.</p>
+    <form method="post" action="/interview" class="inline"><label for="track">Course</label>
+      <select id="track" name="track">{% for t in TRACKS.values() %}<option value="{{ t.id }}"{% if tracks and t.id == tracks[0] %} selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+      <button>Start the clock</button></form></section>
+</div>
+{% if recent %}
+<section><h2>Your last few</h2><ul class="rows">
+{% for s, t in recent %}<li><a href="/sets/{{ s.id }}"><b>{{ 'Mock interview' if s.kind == 'interview' else 'Quiz' }}, {{ s.created_at|short_date }}</b><span>{{ t.right }} of {{ t.of }} right</span></a><span class="when">{{ t.percent ~ '%' if s.finished_at else 'Not finished' }}</span></li>{% endfor %}
+</ul></section>{% endif %}
+{% for t, items in groups %}
+<section><h2>{{ t.name }}</h2><ul class="rows columns">
+{% for c in items %}{% set r = records.get(c.id) %}<li><a href="/practice/{{ c.id }}"><b>{{ c.title }}</b><span>{{ c.difficulty|capitalize }} {{ 'question' if c.type == 'mcq' else 'code' }}</span></a>{% if r %}<span class="when">{{ 'Good' if r.latest >= GOOD else 'Try again' }}</span>{% endif %}</li>{% endfor %}
+</ul></section>{% endfor %}
+{% endblock %}

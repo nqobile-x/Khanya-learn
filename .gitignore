@@ -8,6 +8,8 @@ __pycache__/
 khanya/static/pyodide/
 .pytest_cache/
 .ruff_cache/
-test-results/
+reports/
 node_modules/
-zap-report.*
+.claude/settings.local.json
+CLAUDE.local.md
+test-results/

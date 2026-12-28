@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Khanya Learn. Learn bright. Build your future.{% endblock %}
+{% block band %}
+<div class="night">
+  <div class="night-in welcome">
+    <div>
+      <h1>Learn to code, one lit window at a time.</h1>
+      <p>Finish a lesson and its window lights up. Khanya Learn keeps track of what's due, notices what you find hard, and quizzes you on it.</p>
+      <p class="actions"><a class="button" href="/signup">Create account</a> <a class="on-night" href="/courses">Read the lessons first</a></p>
+    </div>
+    <div class="sample building" aria-hidden="true"><div class="roof"></div><div class="windows">{% for s in ['lit','lit','lit','lit','half','dark','dark','dark'] %}<span class="win {{ s }}">{{ loop.index }}</span>{% endfor %}</div></div>
+  </div>
+</div>
+{% endblock %}
+{% block main %}
+<div class="three">
+  <section><h2>What's due</h2><p>Set your own dates, or join your facilitator's class with a code and see theirs. Late work stays at the top until it's done.</p></section>
+  <section><h2>What you're weak at</h2><p>Every answer counts towards a topic. You see which ones are solid and which need work, and the lesson to go back to.</p></section>
+  <section><h2>Quiz me</h2><p>Five questions picked for you: the ones you missed, the ones you may be forgetting, and something new. Each says why it's there.</p></section>
+</div>
+<section class="split">
+  <h2>Light on data, light on personal details</h2>
+  <div><p>Pages are small and work on a phone. The first time you run Python, your browser downloads it once (about 6 MB, or 14 MB with the data tools) and keeps it.</p>
+  <p>There's no email, phone number or ID to fill in. You choose a username and a password, and you can download or delete everything at any time.</p></div>
+</section>
+{% endblock %}

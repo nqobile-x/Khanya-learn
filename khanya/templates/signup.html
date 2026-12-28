@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% import "bits.html" as b %}
+{% block title %}Create account · Khanya Learn{% endblock %}
+{% block main %}
+<div class="narrow">
+<h1>Create your account</h1>
+<form method="post" action="/signup" class="stack">
+  <div class="field"><label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required minlength="3" maxlength="30" value="{{ form.username }}"{{ b.described(errors, 'username', True) }}>
+    <p class="hint" id="username-hint">You sign in with this. A nickname is better than your full name.</p>{{ b.error(errors, 'username') }}</div>
+  <div class="field"><label for="display_name">What should we call you?</label>
+    <input id="display_name" name="display_name" autocomplete="nickname" required maxlength="60" value="{{ form.display_name }}"{{ b.described(errors, 'display_name') }}>{{ b.error(errors, 'display_name') }}</div>
+  {{ b.password(errors, 'password', 'Password', 'new-password', 'At least 12 characters. A few unrelated words work well.') }}
+  <fieldset class="field"{{ b.described(errors, 'adult') }}><legend>Are you 18 or older?</legend>
+    <label class="radio"><input type="radio" name="adult" value="yes" required{% if form.adult == 'yes' %} checked{% endif %}> Yes</label>
+    <label class="radio"><input type="radio" name="adult" value="no" required> No</label>{{ b.error(errors, 'adult') }}</fieldset>
+  <button>Create account</button>
+</form>
+<p class="hint">We keep your username, the name you give, and your learning progress. <a href="/privacy">How we handle your information</a></p>
+<p>Have an account? <a href="/signin">Sign in</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% import "bits.html" as b %}
+{% block title %}{{ track.name }} · Khanya Learn{% endblock %}
+{% block main %}
+<p class="crumb"><a href="/courses">Courses</a></p>
+<h1>{{ track.name }}</h1>
+<p class="lead">{{ track.blurb }}</p>
+{% if user and not mine %}<form method="post" action="/courses/{{ track.id }}/start"><button>Start this course</button></form>{% endif %}
+<div class="two wide-left">
+  <section aria-labelledby="l-h">
+    <h2 id="l-h">Lessons</h2>
+    <ol class="lessons">
+    {% for x in lessons %}{% set w = building.windows[loop.index0] if building else None %}
+      <li>{{ b.window(w.state if w else 'dark', w.late if w else False) }}<a href="/lessons/{{ x.id }}"><b>{{ x.number }}. {{ x.title }}</b><span>{{ x.goal }}</span></a>{% if w and w.state != 'dark' %}<span class="when">{{ 'Done' if w.state == 'lit' else 'Started' }}</span>{% endif %}</li>
+    {% endfor %}
+    </ol>
+  </section>
+  <section aria-labelledby="p-h">
+    <h2 id="p-h">Challenges</h2>
+    <ul class="rows">
+    {% for c in challenges %}<li><a href="/practice/{{ c.id }}"><b>{{ c.title }}</b><span>{{ c.difficulty|capitalize }} {{ 'question' if c.type == 'mcq' else 'code' }}</span></a>{% if c.id in finished %}<span class="when">Solved</span>{% endif %}</li>{% endfor %}
+    </ul>
+    {% if mine %}
+    <h2>Your topics</h2>
+    <ul class="rows">{% for s in states %}<li><a href="/lessons/{{ s.topic.lesson_id }}"><b>{{ s.topic.label }}</b><span>{{ s.tried }} of {{ s.topic.challenges|length }} tried</span></a><span class="when">{{ s.word }}</span></li>{% endfor %}</ul>
+    <form method="post" action="/courses/{{ track.id }}/stop"><button class="link">Take this course off my home page</button></form>
+    <p class="hint">Your progress is kept.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

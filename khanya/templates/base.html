@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Khanya Learn{% endblock %}</title>
+  <meta name="description" content="Learn to code, see what's due, and get quizzed on what you find hard.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="{{ static_url('img/icon.svg') }}" type="image/svg+xml">
+  <link rel="preload" href="{{ static_url('fonts/lexend-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ static_url('css/khanya.css') }}">
+  <script type="module" src="{{ static_url('js/forms.js') }}"></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+  <header class="top">
+    <a class="brand" href="/" aria-label="Khanya Learn, home">
+      {% include "mark.svg" %}
+      <span class="brand-name">Khanya</span><span class="brand-sub">Learn</span>
+    </a>
+    <nav aria-label="Main">
+      {% set here = request.url.path %}
+      {% macro item(href, label) %}<a href="{{ href }}"{% if here == href or (href != '/' and here.startswith(href)) %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
+      {% if user %}
+        {{ item('/', 'Home') }}{{ item('/courses', 'Courses') }}{{ item('/practice', 'Practice') }}{{ item('/classes', 'Classes') }}{{ item('/account', 'Account') }}
+      {% else %}
+        {{ item('/courses', 'Courses') }}{{ item('/signin', 'Sign in') }}<a class="button small" href="/signup">Create account</a>
+      {% endif %}
+    </nav>
+  </header>
+  {% block band %}{% endblock %}
+  <main id="main" tabindex="-1">{% block main %}{% endblock %}</main>
+  <footer class="foot">
+    <span>Learn bright. Build your future.</span>
+    <a href="/privacy">Your information</a>
+    {% if user %}<form method="post" action="/signout"><button class="link">Sign out</button></form>{% endif %}
+  </footer>
+</body>
+</html>

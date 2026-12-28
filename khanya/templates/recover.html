@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% import "bits.html" as b %}
+{% block title %}Set a new password · Khanya Learn{% endblock %}
+{% block main %}
+<div class="narrow">
+<h1>Set a new password</h1>
+<p>Use the recovery code you saved when you created your account.</p>
+<form method="post" action="/recover" class="stack">
+  <div class="field"><label for="username">Username</label><input id="username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="30" value="{{ form.username }}"></div>
+  <div class="field"><label for="code">Recovery code</label><input id="code" name="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" required maxlength="40" value="{{ form.code }}"{{ b.described(errors, 'code') }}>{{ b.error(errors, 'code') }}</div>
+  {{ b.password(errors, 'password', 'New password', 'new-password', 'At least 12 characters. A few unrelated words work well.') }}
+  <button>Save new password</button>
+</form>
+<p class="hint">Lost the code too? We don't have your email or phone number, so we can't prove the account is yours and can't open it for you. You can create a new one.</p>
+</div>
+{% endblock %}

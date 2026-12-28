@@ -1,0 +1,26 @@
+{% macro error(errors, name) %}{% if errors.get(name) %}<p class="error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}{% endmacro %}
+{% macro described(errors, name, hint=False) %}{% if errors.get(name) %} aria-invalid="true" aria-describedby="{{ name }}-error"{% elif hint %} aria-describedby="{{ name }}-hint"{% endif %}{% endmacro %}
+{% macro password(errors, name, label, complete, hint='') %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <div class="with-button">
+    <input type="password" id="{{ name }}" name="{{ name }}" autocomplete="{{ complete }}" required maxlength="128"{% if complete == 'new-password' %} minlength="12"{% endif %}{{ described(errors, name, hint) }}>
+    <button type="button" class="quiet" data-show-password="{{ name }}" aria-pressed="false" hidden>Show</button>
+  </div>
+  {% if hint %}<p class="hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
+  {{ error(errors, name) }}
+</div>
+{% endmacro %}
+{% macro window(state, late=False) %}<span class="pane {{ state }}{{ ' late' if late }}" aria-hidden="true"></span>{% endmacro %}
+{% macro due_form(item_id, own, tomorrow) %}
+{% if own %}
+<form method="post" action="/deadlines/{{ own.id }}/remove" class="inline"><span>You set this for {{ own.due_on|short_date }}.</span> <button class="link">Clear the date</button></form>
+{% else %}
+<details class="due-set"><summary>Give yourself a due date</summary>
+<form method="post" action="/deadlines" class="inline">
+  <input type="hidden" name="item_id" value="{{ item_id }}">
+  <label for="due_on">Due on</label><input type="date" id="due_on" name="due_on" value="{{ tomorrow.isoformat() }}" min="{{ (tomorrow).isoformat() }}" required>
+  <button class="quiet">Save date</button>
+</form></details>
+{% endif %}
+{% endmacro %}

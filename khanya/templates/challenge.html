@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% import "bits.html" as b %}
+{% block title %}{{ c.title }} · Khanya Learn{% endblock %}
+{% block head %}<script type="module" src="{{ static_url('js/practice.js') }}"></script>{% endblock %}
+{% block main %}
+{% set interview = set and set.kind == 'interview' %}
+{% if set %}
+<div class="set-bar">
+  <nav aria-label="Questions"><ol class="steps">{% for i in set['items'] %}<li><a href="/sets/{{ set.id }}?q={{ loop.index }}"{% if loop.index0 == position %} aria-current="step"{% endif %} aria-label="Question {{ loop.index }} of {{ set['items']|length }}">{{ loop.index }}</a></li>{% endfor %}</ol></nav>
+  {% if interview %}<p class="clock"><span id="clock" role="timer" aria-label="Time left">{{ '30:00' }}</span> left</p>{% endif %}
+  <form method="post" action="/sets/{{ set.id }}/finish" id="finish"><button class="quiet">Finish</button></form>
+</div>
+{% else %}<p class="crumb"><a href="/practice">Practice</a> <span>{{ track.name }}</span></p>{% endif %}
+<h1>{{ c.title }}</h1>
+<p class="meta">{{ track.name }}, {{ c.difficulty }}{% if reason %}. {{ reason }}{% endif %}</p>
+<p class="prompt">{{ c.prompt|ticks }}</p>
+<form id="challenge" class="bench">
+{% if c.type == 'mcq' %}
+  <fieldset class="options"><legend class="visually-hidden">Pick one answer</legend>
+  {% for o in c.options %}<label class="option"><input type="radio" name="choice" value="{{ loop.index0 }}"> <span>{{ o|ticks }}</span></label>{% endfor %}</fieldset>
+{% else %}
+  <label for="code">Your code</label>
+  <textarea id="code" class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="10000" rows="{{ [c.starter.count('\n') + 6, 12]|max }}">
+{{ c.starter }}</textarea>
+  <p class="hint">Tab indents. Press Esc, then Tab, to move on. {% if c.graded == 'browser' %}Your code runs in your own browser.{% else %}This is checked for structure and common mistakes. It isn't compiled or run, so passing doesn't prove it works.{% endif %}</p>
+{% endif %}
+  <div class="actions" data-needs-js hidden>
+    <button id="check">{{ 'Check answer' if c.type == 'mcq' else 'Run the tests' if c.graded == 'browser' else 'Check my code' }}</button>
+    {% if c.hint_count %}<button type="button" class="quiet" id="hint">Hint</button>{% endif %}
+    {% if not interview %}<button type="button" class="quiet" id="solution">Show solution</button>{% endif %}
+    {% if set and position + 1 < set['items']|length %}<a class="on-page" href="/sets/{{ set.id }}?q={{ position + 2 }}">Next question</a>{% endif %}
+  </div>
+  <noscript><p>Turn on JavaScript to answer questions. The lessons work without it.</p></noscript>
+</form>
+<div id="hints" class="hints" aria-live="polite"></div>
+<p id="status" role="status" class="status"></p>
+<div id="result" class="result" tabindex="-1"></div>
+{% if not interview %}<p class="after">Stuck? Go back to <a href="/lessons/{{ review.id }}">{{ review.title }}</a>.</p>{% endif %}
+{% if not set %}{{ b.due_form(c.id, own_deadline, tomorrow) }}{% endif %}
+<script type="application/json" id="data">{{ data|tojson }}</script>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Courses · Khanya Learn{% endblock %}
+{% block main %}
+<h1>Courses</h1>
+<p class="lead">Every lesson is short, with notes, code to change, and a tutor to ask.{% if not user %} You can read them all without an account.{% endif %}</p>
+<ul class="course-list">
+{% for t in TRACKS.values() %}
+  <li>
+    <h2><a href="/courses/{{ t.id }}">{{ t.name }}</a></h2>
+    <p>{{ t.blurb }}</p>
+    <p class="meta">{{ counts[t.id] }} lessons{% if t.id in mine %}. You're taking this.{% endif %}</p>
+    {% if user and t.id not in mine %}<form method="post" action="/courses/{{ t.id }}/start"><button aria-label="Start {{ t.name }}">Start</button></form>
+    {% else %}<a class="button quiet" href="/courses/{{ t.id }}" aria-label="Open {{ t.name }}">Open</a>{% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% endblock %}

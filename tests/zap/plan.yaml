@@ -1,0 +1,35 @@
+env:
+  contexts:
+    - name: khanya
+      urls: ["http://localhost:8100"]
+      includePaths: ["http://localhost:8100.*"]
+      # Pages that would sign the scanner out, and files that never change.
+      excludePaths: [".*/signout.*", ".*/account/sessions.*", ".*/account/password.*", ".*/static/.*", ".*/account/settings.*"]
+    # Scanned on its own. It changes the name that every page shows, and ZAP mistakes that change for SQL injection
+    # when it is testing another page at the same moment.
+    - name: settings
+      urls: ["http://localhost:8100/account/settings"]
+      includePaths: ["http://localhost:8100/account/settings.*"]
+  parameters: {failOnError: true, progressToStdout: true}
+jobs:
+  - type: replacer
+    rules:
+      - {description: signed in, matchType: req_header, matchString: Cookie, replacementString: "SESSION"}
+      - {description: same site, matchType: req_header, matchString: Sec-Fetch-Site, replacementString: same-origin}
+  # Off: the rule looks for a hidden token in each form. This site checks Sec-Fetch-Site and Origin instead
+  # (khanya/security.py), and tests/web/test_protections.py proves that posts from other sites are refused.
+  - {type: passiveScan-config, rules: [{id: 10202, name: Absence of Anti-CSRF Tokens, threshold: "off"}]}
+  - {type: spider, parameters: {context: khanya, url: "http://localhost:8100", maxDuration: 2, maxDepth: 6}}
+  - {type: passiveScan-wait, parameters: {maxDuration: 1}}
+  - {type: activeScan, parameters: {context: khanya, maxScanDurationInMins: 8, threadPerHost: 6}}
+  - type: requestor
+    requests:
+      - url: "http://localhost:8100/account/settings"
+        method: POST
+        headers: ["Content-Type:application/x-www-form-urlencoded"]
+        data: "display_name=Naledi&level=beginner"
+        responseCode: 303
+  - {type: activeScan, parameters: {context: settings, maxScanDurationInMins: 2, threadPerHost: 6}}
+  - {type: report, parameters: {template: traditional-html, reportDir: /zap/wrk, reportFile: report.html}}
+  - {type: report, parameters: {template: traditional-json, reportDir: /zap/wrk, reportFile: report.json}}
+  - {type: exitStatus, parameters: {errorLevel: Medium, warnLevel: Low}}

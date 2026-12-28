@@ -1,0 +1,127 @@
+"""What a learner does, in a real browser."""
+
+import re
+
+import pytest
+from axe_playwright_python.sync_playwright import Axe
+from playwright.sync_api import expect
+
+from khanya.tutor.challenge_bank import CHALLENGES
+
+BANK = {c["id"]: c for c in CHALLENGES}
+
+
+def test_a_first_visit_from_sign_up_to_a_lit_window(page, sign_up, shot):
+    page.goto("/")
+    shot("01-welcome")
+    sign_up()
+    expect(page.get_by_role("heading", name="Sawubona, Lwazi")).to_be_visible()
+    page.get_by_role("link", name="Choose a course").click()
+    shot("02-courses")
+    page.get_by_role("button", name="Start Python").click()
+    page.goto("/lessons/python-1")
+    page.get_by_label(re.compile("^Starter code")).fill("print(6 * 7)")
+    page.get_by_role("button", name="Run it").click()
+    expect(page.locator("#output")).to_have_text("42", timeout=90_000)
+    shot("03-lesson")
+    page.get_by_role("button", name="I've done this lesson").click()
+    page.goto("/")
+    expect(page.locator(".win.lit")).to_have_count(1)
+    shot("04-home")
+
+
+def test_python_is_marked_in_the_browser(page, sign_up, shot):
+    sign_up()
+    page.goto("/practice/py-1")
+    page.get_by_label("Your code").fill("def is_palindrome(text):\n    return True\n")
+    page.get_by_role("button", name="Run the tests").click()
+    expect(page.locator("#result h2")).to_have_text(re.compile(r"^\d of \d tests passed"), timeout=90_000)
+    page.get_by_label("Your code").fill(BANK["py-1"]["solution"])
+    page.get_by_role("button", name="Run the tests").click()
+    expect(page.locator("#result h2")).to_have_text(re.compile("^All .* tests passed"), timeout=30_000)
+    shot("05-challenge")
+
+
+def test_a_loop_that_never_ends_is_stopped(page, sign_up):
+    sign_up()
+    page.goto("/lessons/python-1")
+    page.get_by_label(re.compile("^Starter code")).fill("while True:\n    pass")
+    page.get_by_role("button", name="Run it").click()
+    expect(page.locator("#status")).to_contain_text("never ends", timeout=120_000)
+
+
+def test_learner_code_cannot_reach_the_network(page, sign_up, quiet_console):
+    sign_up()
+    page.goto("/lessons/python-1")
+    code = (
+        "from pyodide.http import pyfetch\n"
+        "async def go():\n"
+        "    try:\n        await pyfetch('/account/export')\n        print('reached it')\n"
+        "    except BaseException:\n        print('blocked')\n"
+        "import asyncio\nasyncio.ensure_future(go())\nprint('started')\n"
+    )
+    page.get_by_label(re.compile("^Starter code")).fill(code)
+    with page.expect_console_message(lambda m: "Content Security Policy" in m.text, timeout=90_000):
+        page.get_by_role("button", name="Run it").click()
+    quiet_console[:] = [p for p in quiet_console if "Content Security Policy" not in p and "/account/export" not in p]
+
+
+def test_an_interview_runs_against_the_clock(page, sign_up, shot):
+    sign_up()
+    page.goto("/practice")
+    shot("06-practice")
+    page.get_by_role("button", name="Start the clock").click()
+    expect(page.locator("#clock")).to_have_text(re.compile(r"^(30:00|29:\d\d)$"))
+    shot("07-interview")
+    page.get_by_role("button", name="Finish").click()
+    shot("08-result")
+
+
+def test_a_name_with_html_in_it_is_only_text(page, sign_up):
+    sign_up("<img src=x onerror=alert(1)>")
+    expect(page.get_by_role("heading", level=1)).to_have_text("Sawubona, <img src=x onerror=alert(1)>")
+
+
+PAGES = [
+    "/",
+    "/courses",
+    "/courses/python",
+    "/lessons/python-1",
+    "/practice",
+    "/practice/py-1",
+    "/practice/jv-2",
+    "/classes",
+    "/account",
+    "/privacy",
+]
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_every_page_fits_a_small_phone_and_passes_the_accessibility_checks(page, sign_up, shot, scheme):
+    page.emulate_media(color_scheme=scheme)
+    page.set_viewport_size({"width": 360, "height": 740})
+    sign_up()
+    page.request.post("/courses/python/start", headers={"Sec-Fetch-Site": "same-origin"})
+    faults = []
+    for path in PAGES:
+        page.goto(path)
+        too_wide = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        if too_wide > 0:
+            faults.append(f"{path} scrolls sideways by {too_wide}px")
+        faults += [f"{path}: {v['id']} {[n['target'] for n in v['nodes']][:3]}" for v in Axe().run(page).response["violations"]]
+        shot(f"phone-{scheme}{path.replace('/', '-')}")
+    assert faults == []
+
+
+def test_the_keyboard_reaches_the_content_and_leaves_the_editor(page, sign_up):
+    sign_up()
+    page.goto("/practice/py-1")
+    page.keyboard.press("Tab")
+    expect(page.get_by_role("link", name="Skip to the content")).to_be_focused()
+    box = page.get_by_label("Your code")
+    box.focus()
+    page.keyboard.press("Tab")
+    expect(box).to_be_focused()
+    page.keyboard.press("Escape")
+    page.keyboard.press("Tab")
+    expect(box).not_to_be_focused()

@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% import "bits.html" as b %}
+{% block title %}{{ lesson.title }} · {{ track.name }} · Khanya Learn{% endblock %}
+{% block head %}<script type="module" src="{{ static_url('js/lesson.js') }}"></script>{% endblock %}
+{% block main %}
+<p class="crumb"><a href="/courses/{{ track.id }}">{{ track.name }}</a> <span>Lesson {{ lesson.number }}</span></p>
+<h1>{{ lesson.title }}</h1>
+<p class="lead">{{ lesson.goal }}</p>
+<div class="two wide-left">
+  <article class="notes">
+    <p class="idea">{{ lesson.notes.idea|ticks }}</p>
+    <h2>Remember</h2>
+    <ul>{% for p in lesson.notes.points %}<li>{{ p|ticks }}</li>{% endfor %}</ul>
+    <h2>Watch for</h2>
+    <p>{{ lesson.notes.watch|ticks }}</p>
+  </article>
+  <aside class="lesson-side">
+    {% if user %}
+    <form method="post" action="/lessons/{{ lesson.id }}/done">
+      <input type="hidden" name="done" value="{{ 'no' if done else 'yes' }}">
+      {% if done %}<p class="lit-note">{{ b.window('lit') }} This window is lit.</p><button class="link">Mark as not done</button>
+      {% else %}<button>I've done this lesson</button>{% endif %}
+    </form>
+    {% if not done %}{{ b.due_form(lesson.id, own_deadline, tomorrow) }}{% endif %}
+    {% else %}<p><a class="button" href="/signup">Create account</a></p><p class="hint">With an account you can save your progress and ask the tutor.</p>{% endif %}
+    {% if next %}<p>Next: <a href="/lessons/{{ next.id }}">{{ next.title }}</a></p>{% endif %}
+  </aside>
+</div>
+<section class="bench" aria-labelledby="try-h" data-track="{{ track.id }}" data-lesson="{{ lesson.id }}" data-pyodide="/static/pyodide/{{ pyodide_version }}/">
+  <h2 id="try-h">Try it</h2>
+  <label for="code">Starter code. Change it and see what happens.</label>
+  <textarea id="code" class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="10000" rows="{{ [lesson.starter.count('\n') + 2, 8]|max }}">
+{{ lesson.starter }}</textarea>
+  <p class="hint">Tab indents. Press Esc, then Tab, to move on.</p>
+  <div class="actions" data-needs-js hidden>
+    {% if lesson.runnable %}<button type="button" id="run">Run it</button>{% endif %}
+    {% if user %}
+    <button type="button" class="{{ 'quiet' if lesson.runnable }}" data-ask="teach">Teach me this</button>
+    <button type="button" class="quiet" data-ask="review">Review my code</button>
+    <button type="button" class="quiet" data-ask="explain">Explain my code</button>
+    {% endif %}
+    <button type="button" class="link" id="reset">Put the starter back</button>
+  </div>
+  {% if user %}
+  <div class="field" data-needs-js hidden><label for="question">Ask something about it (you can leave this empty)</label><input id="question" maxlength="500" autocomplete="off"></div>
+  <p class="hint" data-needs-js hidden>{% if user.online_ai %}Answers can come from an online AI. Names, keys and numbers that look personal are taken out first, but don't paste anything private. AI can be wrong, so run the code.{% else %}The tutor uses built-in checks and guidance. You can turn on the online AI in <a href="/account">your account</a>.{% endif %}</p>
+  {% endif %}
+  <noscript><p>Turn on JavaScript to run code and ask the tutor. The notes above work without it.</p></noscript>
+  <p id="status" role="status" class="status"></p>
+  <pre id="output" class="output" tabindex="0" aria-label="What your code printed" hidden></pre>
+  <div id="answer" class="answer" hidden></div>
+</section>
+{% endblock %}

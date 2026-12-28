@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Your result · Khanya Learn{% endblock %}
+{% block main %}
+<p class="crumb"><a href="/practice">Practice</a></p>
+<h1>{{ 'Mock interview' if set.kind == 'interview' else 'Quiz' }}: {{ tally.percent }}%</h1>
+<p class="lead">{{ tally.right }} of {{ tally.of }} right. Harder questions count for more, and each hint takes a quarter off its question.</p>
+<ul class="rows">
+{% for c, a in rows %}<li><a href="/practice/{{ c.id }}"><b>{{ c.title }}</b><span>{{ c.difficulty|capitalize }}</span></a><span class="when">{% if a is none %}Not answered{% elif a.revealed %}Solution shown{% elif a.passed %}Right{% if a.hints %}, {{ a.hints }} hint{{ 's' if a.hints > 1 }}{% endif %}{% elif a.score > 0 %}Partly right{% else %}Not yet{% endif %}</span></li>
+{% endfor %}</ul>
+<section class="explain"><h2>Why</h2>
+{% for c, a in rows %}<details{% if not (a and a.passed) %} open{% endif %}><summary>{{ c.title }}</summary>
+{% if c.type == 'mcq' %}<p>The answer is <b>{{ c.options[c.answer]|ticks }}</b>.</p>{% endif %}<p>{{ c.explanation|ticks }}</p></details>{% endfor %}</section>
+{% if review %}<section><h2>Go back to</h2><ul class="plain">{% for id in review %}<li><a href="/lessons/{{ id }}">{{ LESSON[id].title }}</a></li>{% endfor %}</ul></section>{% endif %}
+<form method="post" action="/quiz"><button>Quiz me again</button></form>
+{% endblock %}
