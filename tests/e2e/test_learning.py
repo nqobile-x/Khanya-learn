@@ -7,6 +7,7 @@ from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import expect
 
 from khanya.tutor.challenge_bank import CHALLENGES
+from khanya.web import PYODIDE_VERSION
 
 BANK = {c["id"]: c for c in CHALLENGES}
 
@@ -51,19 +52,28 @@ def test_a_loop_that_never_ends_is_stopped(page, sign_up):
 
 
 def test_learner_code_cannot_reach_the_network(page, sign_up, quiet_console):
+    """The first address is one Python may load, which shows that the code can ask. The others must be refused."""
     sign_up()
     page.goto("/lessons/python-1")
-    code = (
-        "from pyodide.http import pyfetch\n"
-        "async def go():\n"
-        "    try:\n        await pyfetch('/account/export')\n        print('reached it')\n"
-        "    except BaseException:\n        print('blocked')\n"
-        "import asyncio\nasyncio.ensure_future(go())\nprint('started')\n"
-    )
+    code = """
+from js import XMLHttpRequest, location
+def ask(address):
+    x = XMLHttpRequest.new()
+    try:
+        x.open("GET", address, False)
+        x.send()
+        return x.status
+    except BaseException:
+        return "blocked"
+site = location.origin
+print(ask(site + "/static/pyodide/VERSION/pyodide-lock.json"))
+print(ask(site + "/account/export"))
+print(ask("https://example.com/"))
+""".replace("VERSION", PYODIDE_VERSION)
     page.get_by_label(re.compile("^Starter code")).fill(code)
-    with page.expect_console_message(lambda m: "Content Security Policy" in m.text, timeout=90_000):
-        page.get_by_role("button", name="Run it").click()
-    quiet_console[:] = [p for p in quiet_console if "Content Security Policy" not in p and "/account/export" not in p]
+    page.get_by_role("button", name="Run it").click()
+    expect(page.locator("#output")).to_have_text(re.compile(r"^200\s+blocked\s+blocked$"), timeout=90_000)
+    quiet_console[:] = [p for p in quiet_console if "Content Security Policy" not in p]  # the refusals we wanted
 
 
 def test_an_interview_runs_against_the_clock(page, sign_up, shot):
