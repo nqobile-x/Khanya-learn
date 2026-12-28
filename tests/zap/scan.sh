@@ -18,5 +18,13 @@ sed "s|SESSION|$cookie|" tests/zap/plan.yaml > "$out/plan.yaml"
 status=0
 docker run --rm --network host --volume "$out:/zap/wrk" "${ZAP_IMAGE:-zaproxy/zap-stable}" zap.sh -cmd -autorun /zap/wrk/plan.yaml || status=$?
 rm -f "$out/plan.yaml"
+python3 - "$out/report.json" <<'PY'
+import json, sys
+for site in json.load(open(sys.argv[1]))["site"]:
+    for alert in site["alerts"]:
+        print(f"{alert['riskdesc']}: {alert['name']}")
+        for i in alert["instances"][:5]:
+            print(f"    {i['method']} {i['uri']}  {i['param']}  {i['attack'][:80]}  {i.get('otherinfo', '')[:200]}")
+PY
 # ZAP's own status is 0 for clean and 2 for alerts below the level that fails the scan.
 [ "$status" -eq 0 ] || [ "$status" -eq 2 ]
