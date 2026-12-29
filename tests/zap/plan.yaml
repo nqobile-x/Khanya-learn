@@ -3,8 +3,9 @@ env:
     - name: khanya
       urls: ["http://localhost:8100"]
       includePaths: ["http://localhost:8100.*"]
-      # Pages that would sign the scanner out, and files that never change.
-      excludePaths: [".*/signout.*", ".*/account/sessions.*", ".*/account/password.*", ".*/static/.*", ".*/account/settings.*"]
+      # Pages that would sign the scanner out, files that never change, and all but a few of the built-in lessons and
+      # challenges. Those share the same code, and scanning each one used up the time meant for the rest.
+      excludePaths: [".*/lessons/(?!python-1(/|$)).*", ".*/practice/(?!py-1$|jv-2$|attempts$|solution$).*", ".*/signout.*", ".*/account/sessions.*", ".*/account/password.*", ".*/static/.*", ".*/account/settings.*"]
     # Scanned on its own. It changes the name that every page shows, and ZAP mistakes that change for SQL injection
     # when it is testing another page at the same moment.
     - name: settings
@@ -36,7 +37,7 @@ jobs:
   - {type: passiveScan-wait, parameters: {maxDuration: 1}}
   # Rule 10106 is off because this copy of the site runs on this machine without HTTPS, on purpose.
   - type: activeScan
-    parameters: {context: khanya, maxScanDurationInMins: 8, threadPerHost: 6}
+    parameters: {context: khanya, maxScanDurationInMins: 12, threadPerHost: 6}
     policyDefinition: {rules: [{id: 10106, name: HTTP Only Site, threshold: "off"}]}
   - type: requestor
     requests:
