@@ -1,4 +1,4 @@
-"""The coding tutor: explain, review or teach, streamed as it is written."""
+"""The coding tutor and the study helper. Both stream their answers, and neither keeps what was said."""
 
 from __future__ import annotations
 
@@ -7,17 +7,17 @@ import logging
 import threading
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from khanya import security
+from khanya import agent, security
 from khanya.coursework import open_to
 from khanya.models import User
 from khanya.privacy import redact
 from khanya.tutor import engine
-from khanya.web import Db, SignedIn
+from khanya.web import Db, SignedIn, page
 
 router = APIRouter()
 log = logging.getLogger("khanya.tutor")
@@ -72,6 +72,42 @@ def tutor(ask: Ask, db: Db, user: SignedIn) -> StreamingResponse:
         yield _event({"type": "done"})
 
     log.info("tutor asked: mode=%s track=%s online=%s", ask.mode, ask.track, online)  # never the code or the question
+    return StreamingResponse(stream(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"})
+
+
+class Turn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class Study(BaseModel):
+    message: str = Field(max_length=agent.MAX_MESSAGE)
+    before: list[Turn] = Field(default=[], max_length=agent.MAX_TURNS)  # kept in the learner's page, not here
+
+
+@router.get("/study")
+def study(request: Request, db: Db, user: SignedIn):
+    return page(request, "study.html", steps=agent.plan(agent.desk_for(db, user)), MAX_MESSAGE=agent.MAX_MESSAGE)
+
+
+@router.post("/study/ask")
+def study_ask(ask: Study, db: Db, user: SignedIn) -> StreamingResponse:
+    security.limit("study", user.id)
+    if not ask.message.strip():
+        raise HTTPException(422, "Write a question first.")
+    desk, online = agent.desk_for(db, user), user.online_ai  # read now: the answer never touches the database
+    turns = [*(t.model_dump() for t in ask.before), {"role": "user", "content": ask.message.strip()}]
+
+    def stream():
+        try:
+            for event in agent.answer(desk, turns, online=online, slots=_slots):
+                yield _event(event)
+        except Exception as exc:  # noqa: BLE001
+            log.error("study helper failed: %s", type(exc).__name__)  # a traceback could carry the question
+            yield _event({"type": "notice", "text": "Something went wrong on our side. Try again."})
+        yield _event({"type": "done"})
+
+    log.info("study helper asked: online=%s", online)
     return StreamingResponse(stream(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"})
 
 

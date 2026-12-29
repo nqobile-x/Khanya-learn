@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% import "bits.html" as b %}
+{% block title %}Study · Khanya Learn{% endblock %}
+{% block head %}<script type="module" src="{{ static_url('js/study.js') }}"></script>{% endblock %}
+{% block main %}
+<h1>Study</h1>
+<section aria-labelledby="today-h">
+  <h2 id="today-h">What to do today</h2>
+  {% if steps %}
+  <ol class="today">{% for s in steps %}<li><div><h3>{{ s.title }}</h3><p>{{ s.why }}</p>
+    <div class="actions">{% for x in s.buttons %}{% if x.url %}<a class="button{{ ' quiet' if not loop.last }}" href="{{ x.url }}">{{ x.label }}</a>{% else %}<form method="post" action="{{ x.post }}">{% for name, value in x.fields.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}<button>{{ x.label }}</button></form>{% endif %}{% endfor %}</div></div></li>{% endfor %}</ol>
+  {% else %}<p>Pick a course first. Then this page plans your day from what's due, what you find hard and what comes next.</p><p><a class="button" href="/courses">Choose a course</a></p>{% endif %}
+</section>
+<section class="talk" aria-labelledby="ask-h" data-needs-js hidden>
+  <h2 id="ask-h">Ask the study helper</h2>
+  <div id="log" role="log" aria-label="Your conversation"></div>
+  <p id="status" role="status" class="status"></p>
+  <div class="actions" id="starters">
+    <button type="button" class="quiet small">What should I do today?</button>
+    <button type="button" class="quiet small">Quiz me on what I find hard</button>
+    <button type="button" class="quiet small">How am I doing?</button>
+  </div>
+  <form id="ask">
+    <div class="field"><label for="message">Your question</label><textarea id="message" rows="3" maxlength="{{ MAX_MESSAGE }}" required aria-describedby="about"></textarea></div>
+    <button>Ask</button>
+  </form>
+  <p class="hint" id="about">It sees your lessons, your scores and what's due, and nobody else's. It can't change anything for you: it shows buttons, and you choose. We don't keep the conversation, so it's gone when you leave this page. {% if user.online_ai %}Answers can come from an online AI, which can be wrong. Don't write anything private.{% else %}It uses built-in rules, so keep questions short. You can turn on the online AI in <a href="/account">your account</a>.{% endif %}</p>
+</section>
+<noscript><p>Turn on JavaScript to ask the study helper. The plan above works without it.</p></noscript>
+{% endblock %}

@@ -23,7 +23,7 @@
       {% set here = request.url.path %}
       {% macro item(href, label) %}<a href="{{ href }}"{% if here == href or (href != '/' and here.startswith(href)) %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
       {% if user %}
-        {{ item('/', 'Home') }}{{ item('/courses', 'Courses') }}{{ item('/practice', 'Practice') }}{{ item('/classes', 'Classes') }}{{ item('/account', 'Account') }}
+        {{ item('/', 'Home') }}{{ item('/study', 'Study') }}{{ item('/courses', 'Courses') }}{{ item('/practice', 'Practice') }}{{ item('/classes', 'Classes') }}{{ item('/account', 'Account') }}
       {% else %}
         {{ item('/courses', 'Courses') }}{{ item('/signin', 'Sign in') }}<a class="button small" href="/signup">Create account</a>
       {% endif %}

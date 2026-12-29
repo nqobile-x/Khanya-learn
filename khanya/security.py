@@ -187,6 +187,7 @@ LIMITS: dict[str, RateLimiter] = {
     "signup-ip": RateLimiter(limit=40, window=3600),
     "join": RateLimiter(limit=10, window=600),
     "tutor": RateLimiter(limit=20, window=60),
+    "study": RateLimiter(limit=15, window=60),
     "practice": RateLimiter(limit=90, window=60),
     "write": RateLimiter(limit=60, window=60),
 }

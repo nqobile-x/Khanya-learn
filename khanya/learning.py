@@ -328,12 +328,15 @@ def solution(body: Reveal, db: Db, user: SignedIn) -> dict:
 
 
 @router.post("/quiz")
-def start_quiz(db: Db, user: SignedIn):
+def start_quiz(db: Db, user: SignedIn, topic: Annotated[str, Form(max_length=40)] = ""):
     security.limit("write", user.id)
+    only = next((t for t in progress.TOPICS if t.id == topic), None)
+    if topic and not only:
+        raise HTTPException(404)
     tracks = set(progress.enrolled(db, user.id))
-    if not tracks:
+    if not tracks and not only:
         return go("/courses")
-    items = progress.pick_quiz(progress.records(db, user.id), tracks, now())
+    items = progress.pick_quiz(progress.records(db, user.id), tracks, now(), only=only)
     return _start(db, PracticeSet(user_id=user.id, kind="quiz", items=items))
 
 

@@ -11,8 +11,8 @@
   <fieldset class="field"><legend>How should the tutor talk to you?</legend>
     <label class="radio"><input type="radio" name="level" value="beginner"{% if user.level == 'beginner' %} checked{% endif %}> I'm new to this</label>
     <label class="radio"><input type="radio" name="level" value="experienced"{% if user.level == 'experienced' %} checked{% endif %}> I already code</label></fieldset>
-  <div class="field"><label class="radio"><input type="checkbox" name="online_ai"{% if user.online_ai %} checked{% endif %}> Let the tutor use an online AI</label>
-    <p class="hint">When this is on, the code and questions you give the tutor go to Groq, a company outside South Africa, to write the answer. We first take out anything that looks like an email address, a key, or an ID, card or phone number, and we never send your username. When it's off, nothing leaves this site and you get built-in guidance.</p></div>
+  <div class="field"><label class="radio"><input type="checkbox" name="online_ai"{% if user.online_ai %} checked{% endif %}> Let the tutor and study helper use an online AI</label>
+    <p class="hint">When this is on, the code and questions you give them go to Groq, a company outside South Africa, to write the answer. The study helper also sends which lessons you've done, how you do on each topic, and what's due. We first take out anything that looks like an email address, a key, or an ID, card or phone number, and we never send your username. When it's off, nothing leaves this site and you get built-in guidance.</p></div>
   <button>Save</button>
 </form></section>
 <section><h2>Password</h2>

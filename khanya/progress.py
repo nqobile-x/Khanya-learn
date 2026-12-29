@@ -107,12 +107,14 @@ def weakest(states: list[TopicState], n: int = 3) -> list[TopicState]:
 # ── picking questions ────────────────────────────────────────────────────────
 
 
-def pick_quiz(done: dict[str, Record], tracks: set[str], at: datetime, size: int = QUIZ_SIZE) -> list[dict]:
+def pick_quiz(
+    done: dict[str, Record], tracks: set[str], at: datetime, size: int = QUIZ_SIZE, only: Topic | None = None
+) -> list[dict]:
     """Missed first, then due for review, then new, then the rest. Each pick says why it's there."""
     weak = {s.topic.id for s in weakest(topic_states(done, tracks), n=len(TOPICS))}
     ranked = []
     for cid, challenge in CHALLENGE.items():
-        if challenge["track"] not in tracks:
+        if cid not in only.challenges if only else challenge["track"] not in tracks:
             continue
         record, hard = done.get(cid), _DIFFICULTY[challenge["difficulty"]]
         if record and record.latest < GOOD:
