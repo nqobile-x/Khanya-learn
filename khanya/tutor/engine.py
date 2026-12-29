@@ -614,7 +614,7 @@ def build_messages(
 # ── model streaming (fault tolerant) ─────────────────────────────────────────
 
 DEFAULT_MODEL = "openai/gpt-oss-20b"
-DEFAULT_FALLBACK_MODELS = "llama-3.3-70b-versatile,llama-3.1-8b-instant"
+DEFAULT_FALLBACK_MODELS = "openai/gpt-oss-120b"
 RETRY_BACKOFF_SECONDS = 0.6
 _sleep = time.sleep  # replaced in tests so retries don't slow them down
 
@@ -639,7 +639,7 @@ def stream_tutor(messages: list[dict], model: str | None = None) -> Iterator[str
     stream = client.chat.completions.create(
         model=model or model_chain()[0],
         temperature=0.3,
-        max_tokens=1400,
+        max_completion_tokens=2000,
         messages=messages,
         stream=True,
     )
