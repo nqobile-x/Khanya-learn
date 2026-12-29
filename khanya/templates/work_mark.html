@@ -3,7 +3,7 @@
 {% block main %}
 <p class="crumb"><a href="/classes/{{ c.id }}">{{ c.name }}</a> <span><a href="/work/{{ work.id }}">{{ work.title }}</a></span></p>
 <h1>{{ learner.display_name }}</h1>
-<p class="meta">{{ learner.username }}. {{ 'Finished' if work.kind == 'lesson' else 'Handed in' }} on {{ s.handed_in_at|short_date }}{% if late %}, <b class="error">late</b>{% endif %}. {{ word(s) }}.</p>
+<p class="meta">{{ learner.username }}. {{ 'Finished' if work.kind == 'lesson' else 'Handed in' }} on {{ s.handed_in_at|short_date }}{% if late %}, <b class="error">late</b>{% endif %}.{% if s.marked_at %} {{ word(s) }}.{% endif %}</p>
 {% if error %}<p class="error box" role="alert" id="problem">{{ error }}</p>{% endif %}
 <div class="two wide-left">
 <section aria-labelledby="work-h">

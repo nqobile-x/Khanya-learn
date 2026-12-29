@@ -2,7 +2,7 @@
 
 **Learn bright. Build your future.**
 
-A learning platform for people learning to code. It answers three questions: what is due this week, what am I weak at, and can you quiz me on it?
+A learning platform for people learning to code, and for the facilitators who teach them. It answers three questions: what is due this week, what am I weak at, and can you quiz me on it?
 
 [![checks](https://github.com/nqobile-x/khanya-learn/actions/workflows/ci.yml/badge.svg)](https://github.com/nqobile-x/khanya-learn/actions/workflows/ci.yml)
 
@@ -16,14 +16,15 @@ A learning platform for people learning to code. It answers three questions: wha
 - **Quizzes that choose for you:** what you missed, what's due to come back, and your weak topics.
 - **Timed mock interviews** with answers held back until the end.
 - **A coding tutor** that explains, reviews and teaches. It works with no AI key. An online AI is optional and off until the learner turns it on.
+- **A study helper** that looks at your lessons, scores and due work, plans your day, teaches from the lessons and starts quizzes. It works without an AI key too, with simpler answers.
 - **Due dates** you set for yourself, or a facilitator sets for a class.
-- **Classes** with a join code, where the facilitator sees who has finished what.
+- **Classes** with a join code. Facilitators write their own lessons, quizzes that mark themselves, and assignments they mark with feedback. They see who has done what, and can download the marks.
 - **Your information:** download it or delete it yourself.
 
 ## What doesn't work yet
 
 - Under-18s can read and run lessons but can't open an account. The guardian's permission step isn't built.
-- Facilitators can't write their own lessons.
+- One facilitator for each class, and no file uploads.
 - No reminders, no offline use and no audio lessons.
 - It isn't online anywhere.
 
@@ -54,7 +55,15 @@ Every push also runs the tests on Windows, Linux and PostgreSQL, drives the site
 
 ## Built with
 
-Python, FastAPI, SQLAlchemy, SQLite or PostgreSQL, and plain JavaScript. [docs/design.md](docs/design.md) says why, with diagrams. [SECURITY.md](SECURITY.md) says how learners are protected and what is still weak.
+Python, FastAPI, SQLAlchemy, SQLite or PostgreSQL, and plain JavaScript.
+
+| Read | For |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How it fits together and why, with diagrams |
+| [DATABASE.md](DATABASE.md) | Every table, and what it holds about a person |
+| [SECURITY.md](SECURITY.md) | How learners are protected, and what is still weak |
+| [CHANGELOG.md](CHANGELOG.md) | What was built, why, and how it was tested |
+| [AGENTS.md](AGENTS.md) | The rules for coding agents |
 
 The tutor, the challenges and the mock interview started in [AriaCall](https://github.com/nqobile-x/AriaCall).
 

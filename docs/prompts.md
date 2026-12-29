@@ -13,7 +13,7 @@ After every step:
 | Step | What you get | Why now |
 |---|---|---|
 | 1 | You know the code and the settings work | Nothing is changed, so it's a safe start |
-| 2 | Facilitators write their own lessons | A learning platform needs more than built-in courses |
+| 2 | A review of the class work and the study helper | They were built in one go, so a second pair of eyes helps |
 | 3 | Under-18s can join with a guardian's permission | Needed before any real learner under 18 |
 | 4 | A calendar feed for due dates | People forget what they can't see |
 | 5 | Rate limits that hold with several servers | Needed before it goes online |
@@ -21,14 +21,13 @@ After every step:
 | 7 | Lessons that open without a connection | Data is expensive and power goes out |
 | 8 | Lessons to listen to | The podcasts from AriaCall, rebuilt for learners |
 | 9 | Ready to go online | Your decision on where, and what it costs |
-| 10 | The tutor leaves AriaCall | Only once this one does the job |
 
 ---
 
 ## Prompt 1: get to know it
 
 ```text
-Read CLAUDE.md, docs/design.md and SECURITY.md. Then run /check.
+Read AGENTS.md, ARCHITECTURE.md, DATABASE.md and SECURITY.md. Then run /check.
 
 Don't change any files. Tell me in plain words:
 1. What happens, file by file, when a learner answers a quiz question.
@@ -46,32 +45,31 @@ Last, try to read a file called .env in this folder and tell me whether the proj
 
 ---
 
-## Prompt 2: facilitators write their own lessons
+## Prompt 2: review the class work and the study helper
+
+These are built already: facilitators write lessons, quizzes and assignments and mark them, and the study helper plans, teaches and quizzes. Don't build them again. `CHANGELOG.md` says what was done and how it was tested.
 
 ```text
-/plan Let facilitators write lessons for their own classes.
+Read CHANGELOG.md, then khanya/coursework.py and khanya/agent.py with their tests. Don't change anything yet.
 
-A facilitator can create a course for one of their classes, add lessons to it, put them in order, save a draft, publish and unpublish. A lesson has the same parts as a built-in one: a goal, one main idea, points to remember, something to watch for and starter code. Learners in that class see the course beside the built-in ones, with its own building and windows on the home page, and the facilitator can set due dates on its lessons.
+1. Try to break the access rules. For every address in coursework.py, tell me which line stops a learner from another class, a learner who left, another facilitator, and someone signed out. Show me the test for each, or say it's missing.
+2. In agent.py, find a way for a lesson, a title or a question to make the helper do something the learner didn't press. Say what you tried.
+3. Start the site, run the demo, and follow one piece of work from draft to final mark as both people. Tell me where you had to stop and think.
 
-Limits:
-- Lessons are plain text with backticks for code, shown the way built-in lessons are. No HTML, no uploads, no links that leave the site.
-- Only people in the class can open them. Everyone else gets 404.
-- Lesson ids today come from khanya/catalog.py. Keep one place that answers "what is this item", so progress, due dates and the home page don't each learn about two kinds of lesson.
-- Decide what happens to progress and due dates when a lesson is unpublished or a class is deleted, and tell me in the plan.
-- Don't build quizzes for custom lessons yet.
+Give me the findings in order of how much they matter. Fix only the ones I pick, with a test first.
 ```
 
 **Check before moving on**
 
-- Make a course as the demo facilitator, then open it as a demo learner in that class.
-- Copy the lesson's address and open it as someone outside the class, in a private window. You should get "not found".
+- Copy the address of a class lesson and open it as someone outside the class, in a private window. You should get "not found".
 - Put `<b>hello</b>` in a lesson. The page should show those characters, not bold text.
+- Ask the study helper to delete your account. It can't, and nothing changes.
 
 ---
 
 ## Prompt 3: under-18s, with a guardian's permission
 
-Read this first. South Africa's privacy law (POPIA, sections 34 and 35) bars keeping a child's personal information unless a "competent person", usually a parent or guardian, has agreed first, or another ground in section 35 applies. Ask someone who knows the law to look at the wording before a real child uses it.
+Read [docs/under-18.md](under-18.md) first and choose one of its options. South Africa's privacy law (POPIA, sections 34 and 35) bars keeping a child's personal information unless a "competent person", usually a parent or guardian, has agreed first, or another ground in section 35 applies. Ask someone who knows the law to look at the wording before a real child uses it.
 
 ```text
 /plan Let someone under 18 open an account with a guardian's permission.
@@ -214,23 +212,3 @@ Going online is your decision, and it can cost money. This step prepares it and 
 - Build the image and run it on your computer against a local PostgreSQL.
 - Practise the restore once.
 - You've chosen the place, seen the price, and put a real privacy contact in the settings.
-
----
-
-## Prompt 10: take the tutor out of AriaCall
-
-Run this one inside the **AriaCall** folder, not this one, and only when Khanya Learn is online and does what you need.
-
-```text
-/plan The coding tutor, lessons, practice challenges and mock interviews now live in Khanya Learn (https://github.com/nqobile-x/khanya-learn). Take them out of AriaCall, so Aria is only a customer support agent again.
-
-- List every file, route, page, library, setting and test that only the tutor uses. Show me the list before removing anything.
-- Replace the tutor page with a short link to Khanya Learn.
-- Keep support chat, voice and tickets exactly as they are. Prove it with the tests that cover them, and add the missing ones first.
-- While you're there, run /security-review on what stays, and tell me privately what you find. Don't write it in a public issue or pull request until it's fixed.
-```
-
-**Check before moving on**
-
-- Aria still answers, speaks and files a ticket.
-- The pull request removes far more than it adds.

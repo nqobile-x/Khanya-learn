@@ -51,7 +51,7 @@ $env:KHANYA_ENV = "development"
 uv run python -m khanya demo
 ```
 
-It prints the usernames and one password. Sign in as the facilitator to see a class.
+It prints the usernames and one password. Sign in as the facilitator, open **Classes**, and mark Lwazi's assignment. Then sign in as Lwazi in a private window to see the mark, and open **Study**.
 
 ## 4. Check that commits will carry your name
 

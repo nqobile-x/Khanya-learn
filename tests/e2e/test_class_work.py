@@ -123,7 +123,6 @@ def test_a_class_from_first_lesson_to_final_mark(page, sign_up, facilitator, sho
     page.reload()
     expect(page.get_by_text("9 of 10")).to_be_visible()
     look(page, "14-marked")
-    teacher.get_by_role("link", name="Saturday coders").click()
     with teacher.expect_download() as download:
         teacher.get_by_role("link", name="Download the marks").click()
     quiet_console[:] = [m for m in quiet_console if "status of 422" not in m]  # the two mistakes made on purpose
