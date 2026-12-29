@@ -46,8 +46,14 @@ def ticks(text: str) -> Markup:
     return Markup(re.sub(r"`([^`]+)`", r"<code>\1</code>", str(escape(text))))  # noqa: S704 - escaped on this line
 
 
+def prose(text: str) -> Markup:
+    """The same, for longer text: an empty line starts a new paragraph."""
+    parts = [str(ticks(p)).replace("\n", "<br>") for p in re.split(r"\n\s*\n", text.strip()) if p.strip()]
+    return Markup("".join(f"<p>{p}</p>" for p in parts))  # noqa: S704 - ticks() escaped it
+
+
 templates.env.globals.update(static_url=static_url, TRACKS=TRACKS, pyodide_version=PYODIDE_VERSION)
-templates.env.filters.update(ticks=ticks, short_date=progress.short_date)
+templates.env.filters.update(ticks=ticks, prose=prose, short_date=progress.short_date)
 
 Db = Annotated[Session, Depends(get_db)]
 

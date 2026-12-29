@@ -14,7 +14,19 @@ from sqlalchemy.orm import Session
 
 from khanya import security
 from khanya.catalog import TRACKS
-from khanya.models import Attempt, Class, Deadline, Enrolment, LessonProgress, Membership, PracticeSet, User, now
+from khanya.models import (
+    Attempt,
+    Class,
+    Coursework,
+    Deadline,
+    Enrolment,
+    LessonProgress,
+    Membership,
+    PracticeSet,
+    Submission,
+    User,
+    now,
+)
 from khanya.web import Db, MaybeUser, SignedIn, go, page, safe_next
 
 router = APIRouter()
@@ -221,6 +233,30 @@ def everything_about(db: Session, user: User) -> dict:
                 select(Class.name, Membership.joined_at)
                 .join(Membership, Membership.class_id == Class.id)
                 .where(Membership.user_id == user.id)
+            )
+        ],
+        "class_work": [
+            {
+                "class": name,
+                "title": w.title,
+                "answer": s.answer,
+                "points": s.points,
+                "out_of": s.out_of,
+                "feedback": s.feedback,
+                "handed_in_at": s.handed_in_at,
+                "marked_at": s.marked_at,
+            }
+            for s, w, name in db.execute(
+                select(Submission, Coursework, Class.name)
+                .join(Coursework, Coursework.id == Submission.coursework_id)
+                .join(Class, Class.id == Coursework.class_id)
+                .where(Submission.user_id == user.id)
+            )
+        ],
+        "work_you_wrote": [
+            {"class": name, "kind": w.kind, "title": w.title, "body": w.body, "due_on": w.due_on}
+            for w, name in db.execute(
+                select(Coursework, Class.name).join(Class, Class.id == Coursework.class_id).where(Class.owner_id == user.id)
             )
         ],
         "classes_run": rows(Class, "name", "created_at", where=Class.owner_id == user.id),

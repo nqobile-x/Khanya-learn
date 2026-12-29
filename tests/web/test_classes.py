@@ -33,7 +33,7 @@ def test_a_facilitator_does_not_see_what_learners_do_on_their_own(group):
     teacher.post(f"{address}/items", data={"item_id": "python-1", "due_on": today().isoformat()})
     learner.post("/lessons/java-3/done", data={"done": "yes"})
     learner.post("/practice/attempts", json={"challenge_id": "py-9", "choice": 0})
-    progress = teacher.get(address).text.split("<h2>Set work</h2>")[0]
+    progress = teacher.get(address).text.split("<h2>Set a built-in lesson")[0]
     assert "Exceptions done properly" not in progress and "mutable default" not in progress
 
 
@@ -41,7 +41,8 @@ def test_learners_cannot_use_any_facilitator_address(group, db):
     teacher, learner, address = group
     teacher.post(f"{address}/items", data={"item_id": "python-1", "due_on": today().isoformat()})
     item = db.scalar(select(Deadline.id))
-    assert learner.get(address).status_code == 404
+    page = learner.get(address).text  # their own view of the class, with none of the facilitator's
+    assert "Class work" in page and db.scalar(select(Class.join_code))[:4] not in page and learner.username not in page
     for path, data in [
         ("/classes", {"name": "Mine"}),
         (f"{address}/items", {"item_id": "python-2", "due_on": today().isoformat()}),

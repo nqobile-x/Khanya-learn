@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% import "bits.html" as b %}{% import "work_bits.html" as w %}
+{% block title %}{{ work.title }} · {{ c.name }} · Khanya Learn{% endblock %}
+{% block main %}
+{{ w.crumb(c, kind_name) }}
+{% if owner %}{{ w.tools(work, c, classes, first, last, answered) }}{% endif %}
+<h1>{{ work.title }}</h1>
+<p class="meta">{% if work.kind == 'assignment' %}Marked out of {{ work.body.out_of }}{% else %}{{ work.body.questions|length }} question{{ 's' if work.body.questions|length != 1 }}, one try{% endif %}{% if work.due_on %}. Due {{ work.due_on|short_date }}{% if late and open and not owner %}, so this will show as late{% endif %}{% endif %}.</p>
+{% if error %}<p class="error box" role="alert" id="problem">{{ error }}</p>{% endif %}
+
+{% if work.kind == 'quiz' %}
+  {% if mine and not mine.returned %}
+  <p class="score"><b>{{ mine.points }} of {{ mine.out_of }}</b> right</p>
+  {{ w.feedback(mine) }}
+  <ol class="answers">{% for q in work.body.questions %}{% set picked = mine.answer.choices[loop.index0] %}
+    <li><div class="q">{{ q.prompt|prose }}</div>
+      <p>{% if picked == q.answer %}<b class="ok">Right.</b> {{ q.options[q.answer]|ticks }}{% else %}<b class="error">Not quite.</b> You picked “{{ q.options[picked]|ticks }}”. The answer is <b>{{ q.options[q.answer]|ticks }}</b>.{% endif %}</p>
+      {% if q.why %}{{ q.why|prose }}{% endif %}</li>{% endfor %}</ol>
+  {% else %}
+  {% if mine %}<p class="box"><b>Your facilitator asked you to do this again.</b></p>{{ w.feedback(mine) }}{% endif %}
+  <form method="post" action="/work/{{ work.id }}/hand-in">
+    {% for q in work.body.questions %}{% set n = loop.index0 %}{% set picked = typed.choices[n] if typed else None %}
+    <fieldset class="options question"{% if typed and picked is none %} aria-describedby="problem"{% endif %}><legend>{{ loop.index }}. {{ q.prompt|ticks }}</legend>
+      {% for o in q.options %}<label class="option"><input type="radio" name="q{{ n }}" value="{{ loop.index0 }}" required{% if picked == loop.index0 %} checked{% endif %}{% if owner %} disabled{% endif %}> <span>{{ o|ticks }}</span></label>{% endfor %}</fieldset>
+    {% endfor %}
+    {% if owner %}<p class="hint">This is how learners see it. They get the right answers after they hand it in.</p>{% else %}<button>Hand in my answers</button><p class="hint">You get one try, and the answers open straight after. Your facilitator sees your answers and your score.</p>{% endif %}
+  </form>
+  {% endif %}
+{% else %}
+  <div class="prompt">{{ work.body.instructions|prose }}</div>
+  {% if mine and mine.marked_at and not mine.returned %}
+  <p class="score"><b>{{ mine.points }} of {{ mine.out_of }}</b></p>
+  {{ w.feedback(mine) }}
+  <h2>What you handed in</h2>
+  <pre class="output" tabindex="0" aria-label="What you handed in">{{ mine.answer.text }}</pre>
+  {% else %}
+  {% if mine and mine.returned %}<p class="box"><b>Your facilitator asked you to change something and hand it in again.</b></p>{{ w.feedback(mine) }}
+  {% elif mine %}<p class="ok box" role="status">Handed in on {{ mine.handed_in_at|short_date }}. You can still change it until it's marked.</p>{% endif %}
+  <form method="post" action="/work/{{ work.id }}/hand-in">
+    <div class="field"><label for="text">Your {{ 'code' if work.body.code else 'answer' }}</label>
+    <textarea id="text" name="text" rows="14" maxlength="{{ MAX_ANSWER }}" required{% if work.body.code %} class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"{% endif %}{% if error %} aria-invalid="true" aria-describedby="problem"{% endif %}{% if owner %} readonly{% endif %}>
+{{ typed.text if typed else mine.answer.text if mine else work.body.starter }}</textarea></div>
+    {% if owner %}<p class="hint">This is how learners see it.</p>{% else %}<button>{{ 'Hand it in again' if mine else 'Hand it in' }}</button><p class="hint">We keep what you hand in so your facilitator can read and mark it. Leave out phone numbers, addresses and anything private.</p>{% endif %}
+  </form>
+  {% endif %}
+{% endif %}
+{% endblock %}

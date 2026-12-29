@@ -14,7 +14,7 @@ from sqlalchemy.orm.exc import ObjectDeletedError, StaleDataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from khanya import accounts, classes, learning, tutoring
+from khanya import accounts, classes, coursework, learning, tutoring
 from khanya.config import settings
 from khanya.security import PYODIDE_PREFIX, Protect
 from khanya.web import STATIC, Db, NeedsSignIn, go, page, sign_in_address
@@ -55,7 +55,7 @@ def create_app() -> FastAPI:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(config.hosts), www_redirect=False)
     app.add_middleware(Protect)
     app.mount("/static", Assets(directory=STATIC), name="static")
-    for module in (accounts, learning, tutoring, classes):
+    for module in (accounts, learning, tutoring, classes, coursework):
         app.include_router(module.router)
 
     @app.get("/health")

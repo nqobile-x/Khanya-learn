@@ -33,12 +33,14 @@ def home(request: Request, db: Db, user: MaybeUser):
     soon, later = progress.due_soon(due)
     done = progress.records(db, user.id)
     states = progress.topic_states(done, set(tracks))
-    buildings = progress.buildings(db, user.id, tracks, due)
+    buildings = progress.buildings(db, user.id, tracks, due) + progress.class_buildings(progress.class_work(db, user.id))
     total = sum(len(b.windows) for b in buildings)
     return page(
         request,
         "home.html",
         buildings=buildings,
+        tracks=tracks,
+        feedback=progress.feedback_for(db, user.id),
         soon=soon,
         later=later,
         weak=progress.weakest(states),

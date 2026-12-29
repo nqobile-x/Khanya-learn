@@ -121,6 +121,39 @@ class Membership(Base):
     joined_at: Mapped[datetime] = mapped_column(default=now)
 
 
+class Coursework(Base):
+    """A lesson, quiz or assignment that a facilitator wrote for one class. Learners see it once it's published."""
+
+    __tablename__ = "coursework"
+    __table_args__ = (CheckConstraint("kind IN ('lesson', 'quiz', 'assignment')", name="kind_known"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    class_id: Mapped[str] = mapped_column(ForeignKey("classes.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(12))
+    title: Mapped[str] = mapped_column(String(120))
+    position: Mapped[int]
+    body: Mapped[dict] = mapped_column(JSON)  # its shape depends on the kind: see khanya/coursework.py
+    due_on: Mapped[date | None] = mapped_column(default=None)
+    published_at: Mapped[datetime | None] = mapped_column(default=None)
+    updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)
+
+
+class Submission(Base):
+    """What one learner did with one piece of class work: finished a lesson, answered a quiz, handed in an assignment."""
+
+    __tablename__ = "submissions"
+
+    coursework_id: Mapped[str] = mapped_column(ForeignKey("coursework.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True)
+    answer: Mapped[dict] = mapped_column(JSON)  # {} for a lesson, {"choices": [...]} or {"text": "..."}
+    points: Mapped[int | None] = mapped_column(default=None)
+    out_of: Mapped[int | None] = mapped_column(default=None)
+    feedback: Mapped[str] = mapped_column(String(4000), default="")
+    returned: Mapped[bool] = mapped_column(default=False)  # handed back to do again
+    handed_in_at: Mapped[datetime] = mapped_column(default=now)
+    marked_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
 class Deadline(Base):
     """Something due: set by a facilitator for a class, or by a learner for themself."""
 

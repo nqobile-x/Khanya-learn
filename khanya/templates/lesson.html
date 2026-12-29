@@ -1,19 +1,20 @@
 {% extends "base.html" %}{% import "bits.html" as b %}
 {% block title %}{{ lesson.title }} · {{ track.name }} · Khanya Learn{% endblock %}
-{% block head %}<script type="module" src="{{ static_url('js/lesson.js') }}"></script>{% endblock %}
+{% block head %}{% if lesson.starter %}<script type="module" src="{{ static_url('js/lesson.js') }}"></script>{% endif %}{% endblock %}
 {% block main %}
-<p class="crumb"><a href="/courses/{{ track.id }}">{{ track.name }}</a> <span>Lesson {{ lesson.number }}</span></p>
+{% block crumb %}<p class="crumb"><a href="/courses/{{ track.id }}">{{ track.name }}</a> <span>Lesson {{ lesson.number }}</span></p>{% endblock %}
 <h1>{{ lesson.title }}</h1>
 <p class="lead">{{ lesson.goal }}</p>
 <div class="two wide-left">
   <article class="notes">
-    <p class="idea">{{ lesson.notes.idea|ticks }}</p>
+    <div class="idea">{{ lesson.notes.idea|prose }}</div>
     <h2>Remember</h2>
     <ul>{% for p in lesson.notes.points %}<li>{{ p|ticks }}</li>{% endfor %}</ul>
-    <h2>Watch for</h2>
-    <p>{{ lesson.notes.watch|ticks }}</p>
+    {% if lesson.notes.watch %}<h2>Watch for</h2>
+    {{ lesson.notes.watch|prose }}{% endif %}
   </article>
   <aside class="lesson-side">
+    {% block side %}
     {% if user %}
     <form method="post" action="/lessons/{{ lesson.id }}/done">
       <input type="hidden" name="done" value="{{ 'no' if done else 'yes' }}">
@@ -23,8 +24,10 @@
     {% if not done %}{{ b.due_form(lesson.id, own_deadline, tomorrow) }}{% endif %}
     {% else %}<p><a class="button" href="/signup">Create account</a></p><p class="hint">With an account you can save your progress and ask the tutor.</p>{% endif %}
     {% if next %}<p>Next: <a href="/lessons/{{ next.id }}">{{ next.title }}</a></p>{% endif %}
+    {% endblock %}
   </aside>
 </div>
+{% if lesson.starter %}
 <section class="bench" aria-labelledby="try-h" data-track="{{ track.id }}" data-lesson="{{ lesson.id }}" data-pyodide="/static/pyodide/{{ pyodide_version }}/">
   <h2 id="try-h">Try it</h2>
   <label for="code">Starter code. Change it and see what happens.</label>
@@ -49,4 +52,5 @@
   <pre id="output" class="output" tabindex="0" aria-label="What your code printed" hidden></pre>
   <div id="answer" class="answer" hidden></div>
 </section>
+{% endif %}
 {% endblock %}

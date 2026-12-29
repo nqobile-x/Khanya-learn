@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% import "bits.html" as b %}{% import "work_bits.html" as w %}
+{% block title %}{{ learner.display_name }}, {{ work.title }} · Khanya Learn{% endblock %}
+{% block main %}
+<p class="crumb"><a href="/classes/{{ c.id }}">{{ c.name }}</a> <span><a href="/work/{{ work.id }}">{{ work.title }}</a></span></p>
+<h1>{{ learner.display_name }}</h1>
+<p class="meta">{{ learner.username }}. {{ 'Finished' if work.kind == 'lesson' else 'Handed in' }} on {{ s.handed_in_at|short_date }}{% if late %}, <b class="error">late</b>{% endif %}. {{ word(s) }}.</p>
+{% if error %}<p class="error box" role="alert" id="problem">{{ error }}</p>{% endif %}
+<div class="two wide-left">
+<section aria-labelledby="work-h">
+  {% if work.kind == 'assignment' %}
+  <h2 id="work-h">Their work</h2>
+  <pre class="output tall" tabindex="0" aria-label="Their work">{{ s.answer.text }}</pre>
+  <details><summary>What you asked for</summary>{{ work.body.instructions|prose }}</details>
+  {% elif work.kind == 'quiz' %}
+  <h2 id="work-h">Their answers</h2>
+  <ol class="answers">{% for q in work.body.questions %}{% set picked = s.answer.choices[loop.index0] %}<li><div class="q">{{ q.prompt|prose }}</div><p>{% if picked == q.answer %}<b class="ok">Right.</b>{% else %}<b class="error">Not quite.</b>{% endif %} {{ q.options[picked]|ticks }}</p></li>{% endfor %}</ol>
+  {% else %}<h2 id="work-h">Lesson</h2><p>They marked this lesson as done.</p>{% endif %}
+</section>
+<section aria-labelledby="mark-h">
+  <h2 id="mark-h">{{ 'Your mark' if work.kind == 'assignment' else 'Your feedback' }}</h2>
+  <form method="post" class="stack">
+    {% if work.kind == 'assignment' %}<div class="field"><label for="points">Points out of {{ work.body.out_of }}</label><input id="points" name="points" inputmode="numeric" autocomplete="off" maxlength="3" class="short" value="{{ typed.points if typed.points is not none }}"{% if error %} aria-invalid="true" aria-describedby="problem"{% endif %}></div>{% endif %}
+    <div class="field"><label for="feedback">Feedback</label><textarea id="feedback" name="feedback" rows="7" maxlength="4000" aria-describedby="feedback-hint">
+{{ typed.feedback }}</textarea><p class="hint" id="feedback-hint">Say one thing that works and one thing to do next. They see this with their work.</p></div>
+    <div class="actions"><button name="then" value="mark">{{ 'Save mark' if work.kind == 'assignment' else 'Send feedback' }}</button><button name="then" value="return" class="quiet">Hand back to do again</button></div>
+  </form>
+  {% if waiting %}<h2>Still to mark</h2><ul class="rows">{% for x, who in waiting[:8] %}<li><a href="/work/{{ x.id }}/learners/{{ who.id }}"><b>{{ who.display_name }}</b><span>{{ x.title }}</span></a></li>{% endfor %}</ul>{% endif %}
+</section>
+</div>
+{% endblock %}

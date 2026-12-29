@@ -1,0 +1,15 @@
+{% extends "lesson.html" %}{% import "bits.html" as b %}{% import "work_bits.html" as w %}
+{% block title %}{{ work.title }} · {{ c.name }} · Khanya Learn{% endblock %}
+{% block crumb %}{{ w.crumb(c, kind_name) }}{% if owner %}{{ w.tools(work, c, classes, first, last, answered) }}{% endif %}{% endblock %}
+{% block side %}
+  {% if not owner %}
+  <form method="post" action="/work/{{ work.id }}/done">
+    <input type="hidden" name="done" value="{{ 'no' if done else 'yes' }}">
+    {% if done %}<p class="lit-note">{{ b.window('lit') }} This window is lit.</p><button class="link">Mark as not done</button>
+    {% else %}<button>I've done this lesson</button>{% endif %}
+  </form>
+  {{ w.feedback(mine) }}
+  {% endif %}
+  {% if work.due_on %}<p>Due {{ work.due_on|short_date }}</p>{% endif %}
+  {% if next %}<p>Next: <a href="/work/{{ next.id }}">{{ next.title }}</a></p>{% endif %}
+{% endblock %}

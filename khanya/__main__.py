@@ -118,7 +118,7 @@ def demo() -> None:
 
     from khanya.accounts import create_user
     from khanya.db import new_session
-    from khanya.models import Attempt, Class, Deadline, Enrolment, LessonProgress, Membership, now
+    from khanya.models import Attempt, Class, Coursework, Deadline, Enrolment, LessonProgress, Membership, Submission, now
     from khanya.progress import today
     from khanya.security import random_code
 
@@ -130,8 +130,10 @@ def demo() -> None:
         group = Class(owner_id=teacher.id, name="Saturday coders (demo)", join_code=random_code(8))
         db.add(group)
         db.flush()
+        learners = []
         for index, name in enumerate(("Lwazi", "Aisha", "Pieter")):
             learner, _ = create_user(db, f"demo-{name.lower()}-{tag}", f"{name} (demo)", password)
+            learners.append(learner)
             db.add(Membership(class_id=group.id, user_id=learner.id))
             db.add_all(Enrolment(user_id=learner.id, track=t) for t in ("python", "java")[: 2 - index % 2])
             for n in range(1, 6 - index):
@@ -153,6 +155,82 @@ def demo() -> None:
                 )
         for item, days in (("python-3", -2), ("py-2", 1), ("python-5", 6), ("java-2", 12)):
             db.add(Deadline(class_id=group.id, item_id=item, due_on=today() + timedelta(days=days)))
+        lesson = Coursework(
+            class_id=group.id,
+            kind="lesson",
+            title="Counting taxis with a loop",
+            position=1,
+            published_at=now(),
+            body={
+                "goal": "count things in a list with a loop",
+                "idea": "A counter starts at zero. Each time round the loop, `count += 1` adds one when you see what you want.",
+                "points": ["Start the counter before the loop", "Change it inside the loop", "Read it after the loop"],
+                "watch": "If you set `count = 0` inside the loop, it starts again every time.",
+                "track": "python",
+                "starter": 'taxis = ["Soweto", "Sandton", "Soweto"]\ncount = 0\nfor place in taxis:\n    if place == "Soweto":\n        count += 1\nprint(count)\n',
+            },
+        )
+        quiz = Coursework(
+            class_id=group.id,
+            kind="quiz",
+            title="Loop check",
+            position=2,
+            due_on=today() + timedelta(days=2),
+            published_at=now(),
+            body={
+                "questions": [
+                    {
+                        "prompt": "Where should `count = 0` go?",
+                        "options": ["Before the loop", "Inside the loop", "After the loop"],
+                        "answer": 0,
+                        "why": "It must be ready before the loop starts, and it must only happen once.",
+                    },
+                    {
+                        "prompt": "How many times does `for n in range(3)` go round?",
+                        "options": ["2", "3", "4"],
+                        "answer": 1,
+                        "why": "It counts 0, 1 and 2.",
+                    },
+                ]
+            },
+        )
+        task = Coursework(
+            class_id=group.id,
+            kind="assignment",
+            title="Count your own list",
+            position=3,
+            due_on=today() + timedelta(days=5),
+            published_at=now(),
+            body={
+                "instructions": "Make a list of at least five things you saw today. Count how many times one of them appears.\n\nPrint the answer in a sentence.",
+                "starter": "seen = []\n",
+                "code": True,
+                "out_of": 10,
+            },
+        )
+        db.add_all([lesson, quiz, task])
+        db.flush()
+        first, second, _ = learners
+        db.add_all(
+            [
+                Submission(coursework_id=lesson.id, user_id=first.id, answer={}),
+                Submission(
+                    coursework_id=quiz.id, user_id=first.id, answer={"choices": [0, 2]}, points=1, out_of=2, marked_at=now()
+                ),
+                Submission(
+                    coursework_id=task.id,
+                    user_id=first.id,
+                    answer={"text": 'seen = ["dog", "bus", "dog", "tree", "dog"]\nprint("I saw", seen.count("dog"), "dogs")'},
+                ),
+                Submission(
+                    coursework_id=task.id,
+                    user_id=second.id,
+                    answer={"text": 'seen = ["bus", "bus"]\nprint(seen)'},
+                    feedback="Good start. Your list needs five things, and the answer must be a sentence.",
+                    returned=True,
+                ),
+            ]
+        )
         db.commit()
     print(
         f"Sign in as demo-facilitator-{tag}, demo-lwazi-{tag}, demo-aisha-{tag} or demo-pieter-{tag}\nPassword for all of them: {password}"

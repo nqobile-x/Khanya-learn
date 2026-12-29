@@ -11,11 +11,11 @@
     {% if buildings %}
     <div class="street">
       {% for x in buildings %}
-      <section class="building" aria-labelledby="t-{{ x.track_id }}">
+      <section class="building" aria-labelledby="t-{{ x.id }}">
         <div class="roof" aria-hidden="true"></div>
-        <div class="windows">{% for w in x.windows %}<a class="win {{ w.state }}{{ ' late' if w.late }}" href="/lessons/{{ w.lesson_id }}" aria-label="{{ w.label }}">{{ w.number }}</a>{% endfor %}</div>
-        <h2 id="t-{{ x.track_id }}"><a href="/courses/{{ x.track_id }}">{{ x.name }}</a></h2>
-        <p>{% if x.next_lesson %}{{ x.lit }} of {{ x.windows|length }} lit. Next: <a href="/lessons/{{ x.next_lesson.lesson_id }}">{{ x.next_lesson.title }}</a>{% else %}Every window is lit.{% endif %}</p>
+        <div class="windows">{% for w in x.windows %}<a class="win {{ w.state }}{{ ' late' if w.late }}" href="{{ w.url }}" aria-label="{{ w.label }}">{{ w.number }}</a>{% endfor %}</div>
+        <h2 id="t-{{ x.id }}"><a href="{{ x.url }}">{{ x.name }}</a></h2>
+        <p>{% if x.next_lesson %}{{ x.lit }} of {{ x.windows|length }} lit. Next: <a href="{{ x.next_lesson.url }}">{{ x.next_lesson.title }}</a>{% else %}Every window is lit.{% endif %}</p>
       </section>
       {% endfor %}
     </div>
@@ -32,18 +32,24 @@
     <h2 id="due-h">Due this week</h2>
     {% if soon %}
     <ul class="rows">{% for d in soon %}
-      <li class="{{ 'is-late' if d.late }}"><a href="{{ d.url }}"><b>{{ d.title }}</b><span>{{ d.track_name }} {{ d.kind|lower }}{{ ', ' ~ d.class_name if d.class_name }}</span></a><span class="when">{{ d.when }}</span></li>
+      <li class="{{ 'is-late' if d.late }}"><a href="{{ d.url }}"><b>{{ d.title }}</b><span>{{ d.what }}{{ ', ' ~ d.class_name if d.class_name }}</span></a><span class="when">{{ d.when }}</span></li>
     {% endfor %}</ul>
     {% else %}<p>Nothing is due in the next 7 days.{% if not later %} You can give yourself a due date on any lesson or challenge.{% endif %}</p>{% endif %}
-    {% if later %}<details><summary>{{ later|length }} more after that</summary><ul class="rows">{% for d in later %}<li><a href="{{ d.url }}"><b>{{ d.title }}</b><span>{{ d.track_name }} {{ d.kind|lower }}{{ ', ' ~ d.class_name if d.class_name }}</span></a><span class="when">{{ d.when }}</span></li>{% endfor %}</ul></details>{% endif %}
+    {% if later %}<details><summary>{{ later|length }} more after that</summary><ul class="rows">{% for d in later %}<li><a href="{{ d.url }}"><b>{{ d.title }}</b><span>{{ d.what }}{{ ', ' ~ d.class_name if d.class_name }}</span></a><span class="when">{{ d.when }}</span></li>{% endfor %}</ul></details>{% endif %}
   </section>
+  {% if feedback %}
+  <section aria-labelledby="back-h">
+    <h2 id="back-h">Back from your facilitator</h2>
+    <ul class="rows">{% for w, s, name in feedback %}<li><a href="/work/{{ w.id }}"><b>{{ w.title }}</b><span>{{ name }}</span></a><span class="when">{{ 'To do again' if s.returned else s.points ~ ' of ' ~ s.out_of if s.out_of else 'New feedback' }}</span></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
   <section aria-labelledby="weak-h">
     <h2 id="weak-h">Needs work</h2>
     {% if weak %}
     <ul class="rows">{% for s in weak %}<li><a href="/lessons/{{ s.topic.lesson_id }}"><b>{{ s.topic.label }}</b><span>Go back to the lesson</span></a><span class="when">{{ (100 * s.average)|round|int }}%</span></li>{% endfor %}</ul>
     {% elif practised %}<p>Nothing stands out right now. Your last answers were good.</p>
     {% else %}<p>Answer a few questions and the topics you find hard show up here.</p>{% endif %}
-    {% if buildings %}<form method="post" action="/quiz"><button>Quiz me on 5</button></form>{% endif %}
+    {% if tracks %}<form method="post" action="/quiz"><button>Quiz me on 5</button></form>{% endif %}
   </section>
 </div>
 {% endblock %}

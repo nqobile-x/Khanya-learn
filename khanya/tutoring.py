@@ -10,11 +10,14 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
 from khanya import security
+from khanya.coursework import open_to
+from khanya.models import User
 from khanya.privacy import redact
 from khanya.tutor import engine
-from khanya.web import SignedIn
+from khanya.web import Db, SignedIn
 
 router = APIRouter()
 log = logging.getLogger("khanya.tutor")
@@ -24,15 +27,15 @@ _slots = threading.BoundedSemaphore(8)  # answers being written at once; the res
 class Ask(BaseModel):
     track: Literal["python", "java", "spring", "datascience"]
     mode: Literal["explain", "review", "teach"]
-    lesson_id: str | None = Field(default=None, max_length=20)
+    lesson_id: str | None = Field(default=None, max_length=36)
     code: str = Field(default="", max_length=10_000)
     question: str = Field(default="", max_length=engine.MAX_QUESTION_CHARS)
 
 
 @router.post("/tutor")
-def tutor(ask: Ask, user: SignedIn) -> StreamingResponse:
+def tutor(ask: Ask, db: Db, user: SignedIn) -> StreamingResponse:
     security.limit("tutor", user.id)
-    lesson = engine.get_lesson(ask.lesson_id, ask.track)
+    lesson = engine.get_lesson(ask.lesson_id, ask.track) or _class_lesson(db, user, ask)
     if ask.lesson_id and lesson is None:
         raise HTTPException(404)
     if ask.mode == "teach" and lesson is None:
@@ -70,6 +73,14 @@ def tutor(ask: Ask, user: SignedIn) -> StreamingResponse:
 
     log.info("tutor asked: mode=%s track=%s online=%s", ask.mode, ask.track, online)  # never the code or the question
     return StreamingResponse(stream(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"})
+
+
+def _class_lesson(db: Session, user: User, ask: Ask) -> dict | None:
+    """A lesson their facilitator wrote, as the engine expects it. What a facilitator typed is redacted like the rest."""
+    work = open_to(db, user, ask.lesson_id) if ask.lesson_id else None
+    if work is None or work.kind != "lesson" or work.body["track"] != ask.track:
+        return None
+    return {"title": redact(work.title), "goal": redact(work.body["goal"]), "starter": redact(work.body["starter"])}
 
 
 def _event(payload: dict) -> str:

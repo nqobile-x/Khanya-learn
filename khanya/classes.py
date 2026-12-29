@@ -3,33 +3,27 @@
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from datetime import date, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
 from khanya import progress, security
 from khanya.accounts import clean_name
 from khanya.catalog import CHALLENGE, LESSON, TRACKS, item_exists, item_title, item_url
+from khanya.coursework import KINDS, members, pieces, submissions_in, to_mark, word
+from khanya.coursework import owned_class as _owned
 from khanya.learning import check_due_date
-from khanya.models import Attempt, Class, Deadline, LessonProgress, Membership, User
+from khanya.models import Attempt, Class, Deadline, LessonProgress, Membership
 from khanya.web import Db, Facilitator, SignedIn, go, page
 
 router = APIRouter()
 log = logging.getLogger("khanya.classes")
 
 MAX_CLASSES, MAX_MEMBERS, MAX_ITEMS = 30, 200, 100
-
-
-def _owned(db: Session, user: User, class_id: str) -> Class:
-    """Someone else's class looks exactly like one that doesn't exist."""
-    found = db.scalar(select(Class).where(Class.id == class_id, Class.owner_id == user.id))
-    if found is None:
-        raise HTTPException(404)
-    return found
 
 
 @router.get("/classes")
@@ -43,6 +37,7 @@ def index(request: Request, db: Db, user: SignedIn, problem: str = ""):
         "classes.html",
         joined=joined,
         run=run,
+        waiting=Counter(work.class_id for work, _ in to_mark(db, owner_id=user.id)) if run else {},
         problem="That code doesn't match a class. Check it with your facilitator." if problem == "code" else "",
     )
 
@@ -86,19 +81,31 @@ def create(db: Db, user: Facilitator, name: Annotated[str, Form(max_length=200)]
 
 
 @router.get("/classes/{class_id}")
-def manage(request: Request, db: Db, user: Facilitator, class_id: str):
+def open_class(request: Request, db: Db, user: SignedIn, class_id: str):
+    if user.role == "facilitator" and db.scalar(select(Class.id).where(Class.id == class_id, Class.owner_id == user.id)):
+        return _manage(request, db, user, class_id)
+    if not db.get(Membership, (class_id, user.id)):
+        raise HTTPException(404)
+    work = [row for row in progress.class_work(db, user.id) if row[0].class_id == class_id]
+    return page(
+        request,
+        "class_home.html",
+        c=db.get(Class, class_id),
+        work=work,
+        building=next(iter(progress.class_buildings(work)), None),
+        due=[d for d in progress.deadlines_for(db, user) if d.deadline_id and d.class_id == class_id],
+        word=word,
+        today=progress.today(),
+    )
+
+
+def _manage(request: Request, db: Db, user: Facilitator, class_id: str):
     owned = _owned(db, user, class_id)
     items = [
         d
         for d in db.scalars(select(Deadline).where(Deadline.class_id == owned.id).order_by(Deadline.due_on, Deadline.item_id))
         if item_exists(d.item_id)
     ]
-    members = db.execute(
-        select(User.id, User.display_name, User.username)
-        .join(Membership, Membership.user_id == User.id)
-        .where(Membership.class_id == owned.id)
-        .order_by(User.display_name)
-    ).all()
     ids = [d.item_id for d in items]
     # Only work set in this class. What a learner does on their own stays theirs.
     done = {
@@ -123,8 +130,13 @@ def manage(request: Request, db: Db, user: Facilitator, class_id: str):
         "class.html",
         c=owned,
         items=items,
-        members=members,
+        members=members(db, owned.id),
         done=done,
+        work=pieces(db, owned.id),
+        handed_in=submissions_in(db, owned.id),
+        waiting=to_mark(db, class_id=owned.id),
+        KINDS=KINDS,
+        word=word,
         item_title=item_title,
         item_url=item_url,
         today=progress.today(),

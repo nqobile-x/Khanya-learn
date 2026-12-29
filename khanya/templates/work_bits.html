@@ -1,0 +1,20 @@
+{% macro crumb(c, kind) %}<p class="crumb"><a href="/classes/{{ c.id }}">{{ c.name }}</a> <span>{{ kind }}</span></p>{% endmacro %}
+{% macro state(work) %}{% if work.published_at %}<b class="tag on">Learners can see it</b>{% else %}<b class="tag">Draft, only you can see it</b>{% endif %}{% endmacro %}
+{% macro feedback(s) %}{% if s and s.feedback %}<div class="from-teacher"><h2>From your facilitator</h2>{{ s.feedback|prose }}</div>{% endif %}{% endmacro %}
+{% macro tools(work, c, classes, first, last, answered) %}
+<div class="tools" role="group" aria-label="Your tools for this {{ work.kind }}">
+  <p>{{ state(work) }}{% if answered %} {{ answered }} answered so far.{% endif %}</p>
+  <div class="actions">
+    <form method="post" action="/work/{{ work.id }}/publish"><input type="hidden" name="show" value="{{ 'no' if work.published_at else 'yes' }}"><button{% if work.published_at %} class="quiet"{% endif %}>{{ 'Hide it from learners' if work.published_at else 'Publish to learners' }}</button></form>
+    <a class="button quiet" href="/work/{{ work.id }}/edit">Edit</a>
+  </div>
+  <details><summary>Move, copy or delete</summary>
+    <div class="actions">
+      {% if not first %}<form method="post" action="/work/{{ work.id }}/move"><input type="hidden" name="to" value="up"><button class="quiet">Move earlier</button></form>{% endif %}
+      {% if not last %}<form method="post" action="/work/{{ work.id }}/move"><input type="hidden" name="to" value="down"><button class="quiet">Move later</button></form>{% endif %}
+    </div>
+    <form method="post" action="/work/{{ work.id }}/copy" class="inline"><label for="copy-to">Copy to</label><select id="copy-to" name="class_id">{% for x in classes %}<option value="{{ x.id }}"{% if x.id == c.id %} selected{% endif %}>{{ x.name }}</option>{% endfor %}</select><button class="quiet">Copy as a draft</button></form>
+    <form method="post" action="/work/{{ work.id }}/delete"><p>{% if answered %}Deleting it also deletes {{ answered }} learner{{ 's' if answered != 1 }}' answers and marks. It can't be undone.{% else %}Deleting can't be undone.{% endif %}</p><button class="bad">Delete this {{ work.kind }}</button></form>
+  </details>
+</div>
+{% endmacro %}

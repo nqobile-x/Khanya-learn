@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% import "bits.html" as b %}
+{% block title %}{{ c.name }} · Khanya Learn{% endblock %}
+{% block main %}
+<p class="crumb"><a href="/classes">Classes</a></p>
+<h1>{{ c.name }}</h1>
+<p class="lead">Run by {{ c.owner.display_name }}.{% if building %} You've lit {{ building.lit }} of {{ building.windows|length }} windows.{% endif %}</p>
+<section aria-labelledby="work-h"><h2 id="work-h">Class work</h2>
+{% if work %}<ol class="lessons">{% for x, s, _ in work %}{% set win = building.windows[loop.index0] %}<li>{{ b.window(win.state, win.late) }}<a href="/work/{{ x.id }}"><b>{{ loop.index }}. {{ x.title }}</b><span>{{ x.kind|capitalize }}{% if x.due_on %}, due {{ x.due_on|short_date }}{% endif %}</span></a><span class="when{{ ' late-word' if win.late }}">{{ 'Late' if win.late and not s else word(s) }}</span></li>{% endfor %}</ol>
+{% else %}<p>Your facilitator hasn't published anything for this class yet.</p>{% endif %}</section>
+{% if due %}<section aria-labelledby="due-h"><h2 id="due-h">Built-in lessons and challenges to do</h2><ul class="rows">{% for d in due %}<li class="{{ 'is-late' if d.late }}"><a href="{{ d.url }}"><b>{{ d.title }}</b><span>{{ d.what }}</span></a><span class="when">{{ 'Done' if d.done else d.when }}</span></li>{% endfor %}</ul></section>{% endif %}
+<section><form method="post" action="/classes/{{ c.id }}/leave"><button class="link">Leave this class</button></form><p class="hint">Your facilitator stops seeing you and your work. Join again with the class code to get it back.</p></section>
+{% endblock %}

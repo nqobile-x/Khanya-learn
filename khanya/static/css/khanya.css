@@ -140,7 +140,7 @@ summary { cursor: pointer; font-weight: 600; min-height: 3rem; display: list-ite
 .code-text { font-family: var(--mono); letter-spacing: .08em; } .recovery { font-size: 1.35rem; border: 2px dashed var(--edge); background: var(--field); padding: 1rem; }
 
 /* lessons and practice */
-.notes .idea { font-size: 1.2rem; line-height: 1.55; } .notes li { margin-bottom: .6rem; } .notes ul { padding-inline-start: 1.25rem; }
+.notes .idea { font-size: 1.2rem; line-height: 1.55; } .notes .idea p { margin-bottom: .75rem; } .notes li { margin-bottom: .6rem; } .notes ul { padding-inline-start: 1.25rem; }
 .lit-note { font-weight: 600; margin: 0; } .lesson-side form { margin: 0 0 1rem; }
 .bench { margin-top: 2rem; border-top: 2px solid var(--edge); padding-top: 1.5rem; }
 textarea.code { font: 400 max(1rem, .95em)/1.55 var(--mono); tab-size: 4; white-space: pre; overflow: auto; resize: vertical; }
@@ -157,8 +157,20 @@ textarea.code { font: 400 max(1rem, .95em)/1.55 var(--mono); tab-size: 4; white-
 .steps { display: flex; gap: .5rem; margin: 0; } .steps a { display: grid; place-items: center; width: 3rem; height: 3rem; border: 2px solid var(--line); color: var(--text); text-decoration: none; font-weight: 600; } .steps [aria-current] { background: var(--ochre); border-color: var(--ochre); color: var(--ink); }
 .clock { font-weight: 600; } #clock { font-variant-numeric: tabular-nums; } .clock.short { color: var(--bad); }
 
+/* class work: write it, do it, mark it */
+.stack.wide { max-width: 44rem; } .optional { font-weight: 400; color: var(--soft); } textarea { resize: vertical; } input.short { width: 6rem; }
+.asked { border-top: 2px solid var(--edge); padding-top: 1rem; margin-top: 2rem; } .asked legend { font: 600 1.2rem/1.2 var(--serif); float: left; width: 100%; margin-bottom: .75rem; } .asked legend + * { clear: both; }
+.asked > label { display: block; margin: .75rem 0 .3rem; } .choice { display: flex; align-items: center; gap: .75rem; margin-top: .5rem; } .choice input[type="radio"] { width: 1.75rem; height: 1.75rem; }
+.question { margin-bottom: 2rem; } .question legend { font-size: 1.1rem; margin-bottom: .75rem; max-width: 46rem; }
+.answers { padding-inline-start: 1.5rem; max-width: 46rem; } .answers > li { border-top: 1px solid var(--line); padding-block: 1rem .25rem; } .answers p { margin-bottom: .6rem; } .answers .q p { font-weight: 600; }
+.tools { background: var(--tint); border-inline-start: 6px solid var(--ochre); padding: 1rem 1.25rem .25rem; margin-bottom: 2rem; } .tools p { margin: 0; } .tools form { margin: 0; } .tools details form { margin-block: .75rem; }
+.tag { border: 2px solid var(--edge); padding: .1rem .5rem; } .tag.on { background: var(--ochre); border-color: var(--ochre); color: var(--ink); }
+.from-teacher { border-inline-start: 4px solid var(--ochre); padding-inline-start: 1.25rem; margin-block: 1.5rem; max-width: 46rem; } .from-teacher h2 { font-size: 1.05rem; }
+.score { font: 600 1.6rem/1.2 var(--serif); } .output.tall { max-height: 40rem; } .late-word { color: var(--bad); }
+
 /* class progress */
 .scroll { overflow-x: auto; margin-bottom: 1rem; } table { border-collapse: collapse; } th, td { text-align: start; vertical-align: top; padding: .6rem 1.25rem .6rem 0; border-bottom: 1px solid var(--line); } thead th { min-width: 9rem; font-weight: 600; } td .pane { margin-inline-end: .5rem; }
+.grid tbody th { position: sticky; inset-inline-start: 0; background: var(--bg); z-index: 1; }
 
 @media (prefers-reduced-motion: no-preference) { .sun, .stripe { animation: rise .8s cubic-bezier(.2, .7, .2, 1) backwards; } @keyframes rise { from { transform: translateY(24px); } } }
 @media (forced-colors: active) { .win.lit, .pane.lit { forced-color-adjust: none; } button, .button { border: 2px solid ButtonText; } }

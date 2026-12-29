@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from khanya.catalog import CHALLENGE, LESSON, TRACKS, item_exists, item_title, item_track, item_url, lessons_in
 from khanya.config import settings
-from khanya.models import Attempt, Class, Deadline, Enrolment, LessonProgress, Membership, User, now
+from khanya.models import Attempt, Class, Coursework, Deadline, Enrolment, LessonProgress, Membership, Submission, User, now
 from khanya.tutor.topics import TOPICS, Topic, topic_of
 
 HINT_COST = 0.25  # each hint used takes a quarter off the score
@@ -159,22 +159,10 @@ class Due:
     due_on: date
     class_name: str | None  # None when the learner set it
     done: bool
-
-    @property
-    def title(self) -> str:
-        return item_title(self.item_id)
-
-    @property
-    def url(self) -> str:
-        return item_url(self.item_id)
-
-    @property
-    def kind(self) -> str:
-        return "Lesson" if self.item_id in LESSON else "Challenge"
-
-    @property
-    def track_name(self) -> str:
-        return TRACKS[item_track(self.item_id)].name
+    title: str
+    url: str
+    what: str  # "Python lesson", "Assignment"
+    class_id: str | None = None
 
     @property
     def when(self) -> str:
@@ -205,7 +193,56 @@ def deadlines_for(db: Session, user: User) -> list[Due]:
         .order_by(Deadline.due_on, Deadline.item_id)
     ).all()
     done = finished_items(db, user.id)
-    return [Due(d.id, d.item_id, d.due_on, name, d.item_id in done) for d, name in rows if item_exists(d.item_id)]
+    out = []
+    for d, name in rows:
+        if item_exists(d.item_id):
+            what = f"{TRACKS[item_track(d.item_id)].name} {'lesson' if d.item_id in LESSON else 'challenge'}"
+            out.append(
+                Due(
+                    d.id,
+                    d.item_id,
+                    d.due_on,
+                    name,
+                    d.item_id in done,
+                    item_title(d.item_id),
+                    item_url(d.item_id),
+                    what,
+                    d.class_id,
+                )
+            )
+    for work, submission, name in class_work(db, user.id):
+        if work.due_on:
+            done_it = submission is not None and not submission.returned
+            out.append(
+                Due(
+                    "", work.id, work.due_on, name, done_it, work.title, f"/work/{work.id}", work.kind.capitalize(), work.class_id
+                )
+            )
+    return sorted(out, key=lambda d: (d.due_on, d.title))
+
+
+def class_work(db: Session, user_id: str) -> list[tuple[Coursework, Submission | None, str]]:
+    """Everything published in this person's classes, with what they did about it and the class's name."""
+    rows = db.execute(
+        select(Coursework, Submission, Class.name)
+        .join(Class, Class.id == Coursework.class_id)
+        .join(Membership, Membership.class_id == Class.id)
+        .outerjoin(Submission, (Submission.coursework_id == Coursework.id) & (Submission.user_id == Membership.user_id))
+        .where(Membership.user_id == user_id, Coursework.published_at.is_not(None))
+        .order_by(Class.name, Class.id, Coursework.position, Coursework.id)
+    )
+    return [row._tuple() for row in rows]
+
+
+def feedback_for(db: Session, user_id: str) -> list[tuple[Coursework, Submission, str]]:
+    """Work a facilitator marked or handed back in the last two weeks, newest first."""
+    edge = now() - timedelta(days=14)
+    back = [
+        (w, s, name)
+        for w, s, name in class_work(db, user_id)
+        if s and s.marked_at and s.marked_at > edge and (s.returned or s.feedback or w.kind == "assignment")
+    ]
+    return sorted(back, key=lambda row: row[1].marked_at, reverse=True)
 
 
 def due_soon(items: list[Due]) -> tuple[list[Due], list[Due]]:
@@ -227,22 +264,24 @@ def enrolled(db: Session, user_id: str) -> list[str]:
 class Window:
     """One lesson, drawn as a window in the course's building."""
 
-    lesson_id: str
     number: int
     title: str
     state: str  # lit | half | dark
     late: bool
+    url: str
+    kind: str = "Lesson"
 
     @property
     def label(self) -> str:
         words = {"lit": "done", "half": "started", "dark": "not started"}[self.state]
-        return f"Lesson {self.number}, {self.title}: {words}{', late' if self.late else ''}"
+        return f"{self.kind} {self.number}, {self.title}: {words}{', late' if self.late else ''}"
 
 
 @dataclass(frozen=True)
 class Building:
-    track_id: str
+    id: str
     name: str
+    url: str
     windows: list[Window]
 
     @property
@@ -263,9 +302,27 @@ def buildings(db: Session, user_id: str, tracks: list[str], due: list[Due]) -> l
         return "dark" if row is None else "lit" if row.done_at else "half"
 
     return [
-        Building(t, TRACKS[t].name, [Window(x.id, x.number, x.title, state(x.id), x.id in late) for x in lessons_in(t)])
+        Building(
+            t,
+            TRACKS[t].name,
+            f"/courses/{t}",
+            [Window(x.number, x.title, state(x.id), x.id in late, item_url(x.id)) for x in lessons_in(t)],
+        )
         for t in tracks
     ]
+
+
+def class_buildings(work: list[tuple[Coursework, Submission | None, str]]) -> list[Building]:
+    """One building for each class that has written work, drawn the same way as a course."""
+    out: dict[str, Building] = {}
+    for piece, submission, name in work:
+        building = out.setdefault(piece.class_id, Building(piece.class_id, name, f"/classes/{piece.class_id}", []))
+        state = "dark" if submission is None else "half" if submission.returned else "lit"
+        late = bool(state != "lit" and piece.due_on and piece.due_on < today())
+        building.windows.append(
+            Window(len(building.windows) + 1, piece.title, state, late, f"/work/{piece.id}", piece.kind.capitalize())
+        )
+    return list(out.values())
 
 
 def short_date(value: date | datetime) -> str:

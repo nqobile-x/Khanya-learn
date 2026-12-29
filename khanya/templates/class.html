@@ -5,23 +5,32 @@
 <h1>{{ c.name }}</h1>
 <p class="lead">Class code: <strong class="code-text">{{ c.join_code[:4] }}-{{ c.join_code[4:] }}</strong></p>
 <form method="post" action="/classes/{{ c.id }}/code" class="inline"><span class="hint">Shared too widely?</span><button class="link">Make a new code</button></form>
-<section><h2>Progress</h2>
-{% if members and items %}
-<div class="scroll" tabindex="0" role="region" aria-label="Progress table"><table>
-  <thead><tr><th scope="col">Learner</th>{% for d in items %}<th scope="col"><a href="{{ item_url(d.item_id) }}">{{ item_title(d.item_id) }}</a><small>{{ d.due_on|short_date }}</small></th>{% endfor %}<th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+{% if waiting %}<section aria-labelledby="mark-h"><h2 id="mark-h">Waiting for you to mark</h2>
+<ul class="rows">{% for x, who in waiting %}<li><a href="/work/{{ x.id }}/learners/{{ who.id }}"><b>{{ who.display_name }}</b><span>{{ x.title }}</span></a></li>{% endfor %}</ul></section>{% endif %}
+<section id="work" aria-labelledby="work-h"><h2 id="work-h">Your own lessons and work</h2>
+{% if work %}<ol class="lessons">{% for x in work %}<li>{{ b.window('lit' if x.published_at else 'dark') }}<a href="/work/{{ x.id }}"><b>{{ loop.index }}. {{ x.title }}</b><span>{{ KINDS[x.kind] }}{% if x.due_on %}, due {{ x.due_on|short_date }}{% endif %}</span></a><span class="when">{{ 'Published' if x.published_at else 'Draft' }}</span></li>{% endfor %}</ol>
+{% else %}<p>Write a lesson, a quiz that marks itself, or an assignment you mark. Only this class sees it, once you publish it.</p>{% endif %}
+<p class="actions"><a class="button" href="/classes/{{ c.id }}/new/lesson">Write a lesson</a><a class="button quiet" href="/classes/{{ c.id }}/new/quiz">Make a quiz</a><a class="button quiet" href="/classes/{{ c.id }}/new/assignment">Set an assignment</a></p></section>
+{% set shown = work|selectattr('published_at')|list %}
+<section id="progress"><h2 id="progress-h">Progress</h2>
+{% if members and (items or shown) %}
+<div class="scroll" tabindex="0" role="region" aria-labelledby="progress-h"><table class="grid">
+  <thead><tr><th scope="col">Learner</th>{% for x in shown %}<th scope="col"><a href="/work/{{ x.id }}">{{ x.title }}</a><small>{{ KINDS[x.kind] }}{% if x.due_on %}, {{ x.due_on|short_date }}{% endif %}</small></th>{% endfor %}{% for d in items %}<th scope="col"><a href="{{ item_url(d.item_id) }}">{{ item_title(d.item_id) }}</a><small>{{ d.due_on|short_date }}</small></th>{% endfor %}<th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
   <tbody>{% for m in members %}<tr><th scope="row">{{ m.display_name }}<small>{{ m.username }}</small></th>
+    {% for x in shown %}{% set s = handed_in.get((x.id, m.id)) %}{% set ok = s and not s.returned %}{% set overdue = not s and x.due_on and x.due_on < today %}<td>{{ b.window('lit' if ok else 'half' if s else 'dark', overdue) }}{% if s %}<a href="/work/{{ x.id }}/learners/{{ m.id }}" aria-label="{{ m.display_name }}, {{ x.title }}: {{ word(s) }}">{{ word(s) }}</a>{% else %}<span>{{ 'Late' if overdue else 'Not yet' }}</span>{% endif %}</td>{% endfor %}
     {% for d in items %}{% set ok = (m.id, d.item_id) in done %}<td>{{ b.window('lit' if ok else 'dark', not ok and d.due_on < today) }}<span>{{ 'Done' if ok else 'Late' if d.due_on < today else 'Not yet' }}</span></td>{% endfor %}
     <td><form method="post" action="/classes/{{ c.id }}/members/{{ m.id }}/remove"><button class="link" aria-label="Remove {{ m.display_name }}">Remove</button></form></td></tr>{% endfor %}</tbody>
 </table></div>
-<p class="hint">Python answers are checked in the learner's own browser, so treat "Done" as their word, not as an exam mark.</p>
-{% elif members %}<p>{{ members|length }} learner{{ 's' if members|length != 1 }} joined. Set some work below to see progress.</p><ul class="plain">{% for m in members %}<li>{{ m.display_name }} ({{ m.username }})</li>{% endfor %}</ul>
+{% if shown %}<p><a href="/classes/{{ c.id }}/marks.csv" download>Download the marks as a spreadsheet</a></p>{% endif %}
+{% if items %}<p class="hint">Built-in Python challenges are checked in the learner's own browser, so treat "Done" there as their word, not as an exam mark.</p>{% endif %}
+{% elif members %}<p>{{ members|length }} learner{{ 's' if members|length != 1 }} joined. Publish some work to see progress.</p><ul class="plain">{% for m in members %}<li>{{ m.display_name }} ({{ m.username }})</li>{% endfor %}</ul>
 {% else %}<p>Nobody has joined yet. Give your learners the class code.</p>{% endif %}</section>
-<section><h2>Set work</h2>
+<section><h2>Set a built-in lesson or challenge</h2>
 <form method="post" action="/classes/{{ c.id }}/items" class="inline">
   <label for="item_id">Lesson or challenge</label>
   <select id="item_id" name="item_id" required>{% for t, lessons, challenges in choices %}<optgroup label="{{ t.name }} lessons">{% for x in lessons %}<option value="{{ x.id }}">{{ x.number }}. {{ x.title }}</option>{% endfor %}</optgroup><optgroup label="{{ t.name }} challenges">{% for x in challenges %}<option value="{{ x.id }}">{{ x.title }}</option>{% endfor %}</optgroup>{% endfor %}</select>
   <label for="due_on">Due on</label><input type="date" id="due_on" name="due_on" value="{{ next_week.isoformat() }}" min="{{ today.isoformat() }}" required>
   <button>Set it</button></form>
 {% if items %}<ul class="rows">{% for d in items %}<li><a href="{{ item_url(d.item_id) }}"><b>{{ item_title(d.item_id) }}</b><span>Due {{ d.due_on|short_date }}</span></a><form method="post" action="/classes/{{ c.id }}/items/{{ d.id }}/remove"><button class="link" aria-label="Remove {{ item_title(d.item_id) }}">Remove</button></form></li>{% endfor %}</ul>{% endif %}</section>
-<details class="danger"><summary>Delete this class</summary><p>The class and its due dates go. Learners keep their own progress.</p><form method="post" action="/classes/{{ c.id }}/delete"><button class="bad">Delete {{ c.name }}</button></form></details>
+<details class="danger"><summary>Delete this class</summary><p>The class goes, with its due dates, the work you wrote for it, and every answer and mark. Learners keep their progress in the built-in courses.</p><form method="post" action="/classes/{{ c.id }}/delete"><button class="bad">Delete {{ c.name }}</button></form></details>
 {% endblock %}

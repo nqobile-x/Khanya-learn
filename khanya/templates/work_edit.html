@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% import "bits.html" as b %}{% import "work_bits.html" as w %}
+{% macro text(name, label, value, rows=3, max=1000, hint='', need=False, code=False) %}
+<div class="field"><label for="{{ name }}">{{ label }}{% if not need %} <span class="optional">(optional)</span>{% endif %}</label>
+  <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}" maxlength="{{ max }}"{% if need %} required{% endif %}{% if code %} class="code" spellcheck="false" autocapitalize="off" autocorrect="off"{% endif %}{{ b.described(errors, name, hint) }}>
+{{ value or '' }}</textarea>
+  {% if hint %}<p class="hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}{{ b.error(errors, name) }}</div>
+{% endmacro %}
+{% block title %}{{ title or 'New ' ~ kind }} · {{ c.name }} · Khanya Learn{% endblock %}
+{% block main %}
+{{ w.crumb(c, kind_name) }}
+<h1>{{ 'Edit' if work else 'New' }} {{ kind }}</h1>
+{% if errors %}<p class="error box" role="alert">{{ errors|length }} thing{{ 's' if errors|length != 1 }} to fix before this can be saved.</p>{% endif %}
+<form method="post" action="{{ '/work/' ~ work.id ~ '/edit' if work else '/classes/' ~ c.id ~ '/new/' ~ kind }}" class="stack wide">
+  <div class="field"><label for="title">Title</label><input id="title" name="title" maxlength="120" required autocomplete="off" value="{{ title }}"{{ b.described(errors, 'title') }}>{{ b.error(errors, 'title') }}</div>
+
+  {% if kind == 'lesson' %}
+  <div class="field"><label for="goal">After this lesson, learners can</label><input id="goal" name="goal" maxlength="300" required autocomplete="off" value="{{ body.goal }}"{{ b.described(errors, 'goal', True) }}><p class="hint" id="goal-hint">For example: write a loop that stops at the right time.</p>{{ b.error(errors, 'goal') }}</div>
+  {{ text('idea', 'The main idea', body.idea, 5, 2000, 'Two or three sentences. Put code between `backticks`. An empty line starts a new paragraph.', True) }}
+  {{ text('points', 'What to remember', (body.points or [])|join('\n'), 5, 3000, 'One point on each line.', True) }}
+  {{ text('watch', 'A mistake to watch for', body.watch, 3, 1000) }}
+  <div class="field"><label for="track">Language of the code</label><select id="track" name="track">{% for t in TRACKS.values() %}<option value="{{ t.id }}"{% if body.track == t.id %} selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></div>
+  {{ text('starter', 'Starter code', body.starter, 10, 10000, 'Learners can change it on the page. Python also runs there.', code=True) }}
+
+  {% elif kind == 'assignment' %}
+  {{ text('instructions', 'What learners must do', body.instructions, 8, 5000, 'Say what a good answer looks like. Put code between `backticks`.', True) }}
+  <div class="field"><label class="radio"><input type="checkbox" name="code"{% if body.code %} checked{% endif %}> They hand in code</label></div>
+  {{ text('starter', 'Text or code to start from', body.starter, 6, 10000, code=True) }}
+  <div class="field"><label for="out_of">Marked out of</label><input id="out_of" name="out_of" inputmode="numeric" autocomplete="off" maxlength="3" class="short" value="{{ body.out_of or 10 }}"{{ b.described(errors, 'out_of') }}>{{ b.error(errors, 'out_of') }}</div>
+
+  {% else %}
+  <p class="hint">Give two to four answers and mark the right one. Leave a block empty if you don't need it.</p>
+  {% for q in questions %}{% set n = loop.index0 %}{% set name = 'q' ~ n %}
+  <fieldset class="field asked"><legend>Question {{ loop.index }}</legend>
+    <label for="{{ name }}">Question</label><textarea id="{{ name }}" name="{{ name }}" rows="2" maxlength="1000"{{ b.described(errors, name) }}>
+{{ q.prompt if q else '' }}</textarea>{{ b.error(errors, name) }}
+    {% for i in range(OPTIONS) %}<div class="choice"><input type="radio" name="{{ name }}-answer" value="{{ i }}" aria-label="Answer {{ i + 1 }} is right"{% if q and q.answer == i %} checked{% endif %}><input id="{{ name }}-{{ i }}" name="{{ name }}-{{ i }}" maxlength="300" autocomplete="off" aria-label="Answer {{ i + 1 }}" value="{{ q.options[i] if q and i < q.options|length else '' }}"></div>{% endfor %}
+    <label for="{{ name }}-why">Why that's right <span class="optional">(optional)</span></label><textarea id="{{ name }}-why" name="{{ name }}-why" rows="2" maxlength="1000">
+{{ q.why if q else '' }}</textarea>
+  </fieldset>{% endfor %}
+  {% if questions|length < MAX_QUESTIONS %}<p><button name="then" value="more" class="quiet" formnovalidate>Add more questions</button></p>{% endif %}
+  {% endif %}
+
+  <div class="field"><label for="due_on">Due on <span class="optional">(optional)</span></label><input type="date" id="due_on" name="due_on" value="{{ due_on.isoformat() if due_on }}"{% if not work %} min="{{ today.isoformat() }}"{% endif %}{{ b.described(errors, 'due_on') }}>{{ b.error(errors, 'due_on') }}</div>
+  <div class="actions">{% if work and work.published_at %}<button name="then" value="save">Save changes</button>{% else %}<button name="then" value="publish">Save and publish</button><button name="then" value="save" class="quiet">Save as a draft</button>{% endif %}<a class="on-page" href="{{ '/work/' ~ work.id if work else '/classes/' ~ c.id }}">Cancel</a></div>
+</form>
+{% endblock %}
