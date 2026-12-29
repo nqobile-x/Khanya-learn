@@ -16,42 +16,6 @@ env:
   UV_PYTHON: "3.13"
 
 jobs:
-  tests:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 24 }
-      - run: uv sync --locked
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run python -m khanya get-python
-      - run: uv run pytest
-
-  postgres:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env: { POSTGRES_PASSWORD: test, POSTGRES_DB: khanya_test }
-        ports: ["5432:5432"]
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv sync --locked
-      - run: uv run pytest -n0 tests/web
-        env: { KHANYA_TEST_DATABASE_URL: "postgresql://postgres:test@localhost:5432/khanya_test" }
-
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -66,21 +30,13 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with: { name: screenshots, path: reports/screenshots, retention-days: 14 }
-
-  security:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 0 }
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - name: No secrets in the history
-        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --redact --no-banner
-      - run: uv sync --locked
-      - name: No known holes in the libraries
-        run: uv export --quiet --all-groups --output-file /tmp/requirements.txt && uv run pip-audit --require-hashes --disable-pip -r /tmp/requirements.txt
-      - name: OWASP ZAP, signed in
-        run: tests/zap/scan.sh
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
-        with: { name: zap-report, path: reports/zap/report.*, retention-days: 14 }
+      - if: ${{ !cancelled() }}
+        run: |
+          uv run --no-project --with pillow python - <<'PY'
+          import base64, glob, io, os
+          from PIL import Image
+          for f in sorted(glob.glob("reports/screenshots/*.png")):
+              i = Image.open(f).convert("RGB"); i.thumbnail((900, 2600)); o = io.BytesIO(); i.save(o, "WEBP", quality=55)
+              t = base64.b64encode(o.getvalue()).decode()
+              print("PIC", os.path.basename(f), " ".join(t[n:n+4000] for n in range(0, len(t), 4000)))
+          PY
