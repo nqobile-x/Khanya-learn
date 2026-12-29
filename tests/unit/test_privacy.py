@@ -55,3 +55,13 @@ def test_long_hostile_text_is_quick():
     for piece in ("a", "1 ", "a@", "password", "-----BEGIN A-----", "https://a:", "eyJ", "a."):
         redact((piece * 10_000)[:10_000])
     assert time.perf_counter() - began < 2
+
+
+@pytest.mark.parametrize("number", ["9001015009087", "082 555 0142", "4111 1111 1111 1111"])
+@pytest.mark.parametrize("ending", [".", ". Is that ok?", ",", "", ")"])
+def test_a_number_at_the_end_of_a_sentence_is_still_removed(number, ending):
+    assert "removed]" in redact(f"It is {number}{ending}")
+
+
+def test_long_decimals_in_code_are_left_alone():
+    assert redact("x = 3.1415926535897 + 1234567890123.5") == "x = 3.1415926535897 + 1234567890123.5"

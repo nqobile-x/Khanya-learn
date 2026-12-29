@@ -24,9 +24,9 @@ _RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     ),
     (re.compile(r"(\w{2,12}://[^\s:/@\"']{1,60}:)[^\s@\"'/]{1,100}(@)"), r"\1[secret removed]\2"),
     (re.compile(r"\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){1,4}\b"), "[email removed]"),
-    (re.compile(r"(?<![\d.])(?:\d[ -]?){12}\d(?![\d.])"), "[ID number removed]"),
-    (re.compile(r"(?<![\d.])(?:\d[ -]?){13,18}\d(?![\d.])"), "[card number removed]"),
-    (re.compile(r"(?<![\d.])(?:\+27|0027|0)[ -]?[1-8]\d[ -]?\d{3}[ -]?\d{4}(?![\d.])"), "[phone number removed]"),
+    (re.compile(r"(?<![\d.])(?:\d[ -]?){12}\d(?!\.?\d)"), "[ID number removed]"),
+    (re.compile(r"(?<![\d.])(?:\d[ -]?){13,18}\d(?!\.?\d)"), "[card number removed]"),
+    (re.compile(r"(?<![\d.])(?:\+27|0027|0)[ -]?[1-8]\d[ -]?\d{3}[ -]?\d{4}(?!\.?\d)"), "[phone number removed]"),
 )
 
 
