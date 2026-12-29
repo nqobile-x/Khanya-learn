@@ -396,6 +396,7 @@ def mark(
     then: Annotated[Literal["mark", "return"], Form()],
     points: Annotated[str, Form(max_length=5)] = "",
     feedback: Annotated[str, Form(max_length=5000)] = "",
+    read: Annotated[str, Form(max_length=40)] = "",
 ):
     work = _owned(db, user, work_id)
     learner, submission = _member_submission(db, work, user_id)
@@ -403,6 +404,7 @@ def mark(
     problem = ""
     if len(feedback) > 4000:
         problem = "Keep the feedback under 4000 characters."
+    newer = read and read != submission.handed_in_at.isoformat()
     if then == "return":
         if not feedback:
             problem = "Say what to change before you hand it back."
@@ -416,6 +418,8 @@ def mark(
         else:
             problem = f"Give a whole number from 0 to {out_of}."
         submission.returned, submission.marked_at = False, now()
+    if newer:
+        problem = f"{learner.display_name} handed in a newer version while this page was open. Read it, then mark it."
     submission.feedback = feedback[:4000]
     if problem:
         db.rollback()

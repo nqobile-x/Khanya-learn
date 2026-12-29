@@ -11,7 +11,7 @@ On the branch `feature/full-lms`.
 - **What:** lessons, quizzes that mark themselves, and assignments that the facilitator marks. Drafts, publishing, due dates, order, copying to another class, feedback, handing back to do again, and a spreadsheet of marks. Learners get a page for each class, and a building for it on the home page.
 - **Why:** without it, a class could only use the built-in courses. That made this a practice site and not a learning management system.
 - **Choices:** work belongs to one class and is copied, not shared, so there's no library to manage. Quiz questions lock after the first answer, so nobody's score changes later. Each kind of work is stored as one JSON document, because nothing searches inside it.
-- **Tested:** 33 tests in `tests/web/test_coursework.py`. They cover people from outside the class, other facilitators, learners who left, HTML typed into every box, a spreadsheet formula in a name, and two hand-ins at the same moment. In a real browser, two people run a class from the first lesson to the final mark, on a desktop and on a phone.
+- **Tested:** 34 tests in `tests/web/test_coursework.py`. They cover people from outside the class, other facilitators, learners who left, HTML typed into every box, a spreadsheet formula in a name, and two hand-ins at the same moment. In a real browser, two people run a class from the first lesson to the final mark, on a desktop and on a phone.
 
 ### The study helper
 

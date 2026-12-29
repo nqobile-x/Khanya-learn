@@ -18,7 +18,7 @@
 </section>
 <section aria-labelledby="mark-h">
   <h2 id="mark-h">{{ 'Your mark' if work.kind == 'assignment' else 'Your feedback' }}</h2>
-  <form method="post" class="stack">
+  <form method="post" class="stack"><input type="hidden" name="read" value="{{ s.handed_in_at.isoformat() }}">
     {% if work.kind == 'assignment' %}<div class="field"><label for="points">Points out of {{ work.body.out_of }}</label><input id="points" name="points" inputmode="numeric" autocomplete="off" maxlength="3" class="short" value="{{ typed.points if typed.points is not none }}"{% if error %} aria-invalid="true" aria-describedby="problem"{% endif %}></div>{% endif %}
     <div class="field"><label for="feedback">Feedback</label><textarea id="feedback" name="feedback" rows="7" maxlength="4000" aria-describedby="feedback-hint">
 {{ typed.feedback }}</textarea><p class="hint" id="feedback-hint">Say one thing that works and one thing to do next. They see this with their work.</p></div>

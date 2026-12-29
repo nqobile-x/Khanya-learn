@@ -2,6 +2,7 @@
 
 import csv
 import io
+import re
 from datetime import timedelta
 
 import pytest
@@ -121,6 +122,20 @@ def test_an_assignment_goes_back_and_forth_until_it_is_marked(group):
     assert learner.post(f"{work}/hand-in", data={"text": "changed"}).status_code == 409
 
 
+def test_a_mark_never_lands_on_a_version_nobody_read(group, db):
+    teacher, learner, address = group
+    work = write(teacher, address, "assignment")
+    desk = f"{work}/learners/{learner.user_id}"
+    learner.post(f"{work}/hand-in", data={"text": "first"})
+    read = re.search(r'name="read" value="([^"]+)"', teacher.get(desk).text).group(1)
+    learner.post(f"{work}/hand-in", data={"text": "second"})
+    late = teacher.post(desk, data={"then": "mark", "points": "20", "feedback": "Great", "read": read})
+    assert late.status_code == 422 and "newer version" in late.text and "second" in late.text and "Great" in late.text
+    assert db.scalar(select(Submission)).marked_at is None
+    read = re.search(r'name="read" value="([^"]+)"', late.text).group(1)
+    assert teacher.post(desk, data={"then": "mark", "points": "20", "feedback": "Great", "read": read}).status_code == 303
+
+
 def test_only_the_class_and_its_facilitator_get_in(group, person):
     teacher, learner, address = group
     outsider, stranger = person(), person("facilitator")
@@ -161,8 +176,10 @@ def test_a_facilitator_cannot_copy_into_someone_elses_class(group, person, db):
     assert len(db.scalars(select(Coursework)).all()) == 2
 
 
-def test_leaving_the_class_closes_the_facilitators_view_of_the_work(group):
+def test_leaving_the_class_closes_the_facilitators_view_of_the_work(group, db):
     teacher, learner, address = group
+    teacher.post("/classes", data={"name": "Another of theirs"})  # being in this one must not keep the door open
+    learner.post("/classes/join", data={"code": db.scalar(select(Class.join_code).where(Class.name == "Another of theirs"))})
     work = write(teacher, address, "assignment")
     learner.post(f"{work}/hand-in", data={"text": "private words"})
     learner.post(f"{address}/leave")
