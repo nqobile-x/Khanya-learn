@@ -33,6 +33,7 @@
   <fieldset class="field asked"><legend>Question {{ loop.index }}</legend>
     <label for="{{ name }}">Question</label><textarea id="{{ name }}" name="{{ name }}" rows="2" maxlength="1000"{{ b.described(errors, name) }}>
 {{ q.prompt if q else '' }}</textarea>{{ b.error(errors, name) }}
+    <p class="hint">Answers. Choose the circle next to the right one.</p>
     {% for i in range(OPTIONS) %}<div class="choice"><input type="radio" name="{{ name }}-answer" value="{{ i }}" aria-label="Answer {{ i + 1 }} is right"{% if q and q.answer == i %} checked{% endif %}><input id="{{ name }}-{{ i }}" name="{{ name }}-{{ i }}" maxlength="300" autocomplete="off" aria-label="Answer {{ i + 1 }}" value="{{ q.options[i] if q and i < q.options|length else '' }}"></div>{% endfor %}
     <label for="{{ name }}-why">Why that's right <span class="optional">(optional)</span></label><textarea id="{{ name }}-why" name="{{ name }}-why" rows="2" maxlength="1000">
 {{ q.why if q else '' }}</textarea>

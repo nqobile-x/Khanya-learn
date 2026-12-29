@@ -3,23 +3,15 @@
 import re
 
 import pytest
-from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import expect
+
+from tests.e2e.conftest import faults
 
 SIZES = {"desktop": {"width": 1280, "height": 860}, "phone": {"width": 360, "height": 740}}
 
 
-def faults(page) -> list[str]:
-    """Sideways scrolling and accessibility mistakes on the page that is open now."""
-    wide = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
-    found = [f"{page.url} scrolls sideways by {wide}px"] if wide > 0 else []
-    return found + [
-        f"{page.url}: {v['id']} {[n['target'] for n in v['nodes']][:3]}" for v in Axe().run(page).response["violations"]
-    ]
-
-
 @pytest.mark.parametrize("size", SIZES)
-def test_a_class_from_first_lesson_to_final_mark(page, sign_up, facilitator, shot, size):
+def test_a_class_from_first_lesson_to_final_mark(page, sign_up, facilitator, shot, quiet_console, size):
     problems = []
 
     def look(who, name):
@@ -109,9 +101,10 @@ def test_a_class_from_first_lesson_to_final_mark(page, sign_up, facilitator, sho
     teacher.get_by_role("button", name="Hand back to do again").click()
 
     page.goto("/")
-    expect(page.get_by_text("Good start.")).to_be_visible()
+    expect(page.get_by_text("To do again")).to_be_visible()
     look(page, "11-home-with-feedback")
     page.get_by_role("link", name="Count your own list").first.click()
+    expect(page.get_by_text("Good start.")).to_be_visible()
     page.get_by_label("Your code").fill('seen = ["dog", "bus", "dog", "tree", "dog"]\nprint("I saw", seen.count("dog"), "dogs")')
     page.get_by_role("button", name="Hand it in again").click()
 
@@ -133,6 +126,7 @@ def test_a_class_from_first_lesson_to_final_mark(page, sign_up, facilitator, sho
     teacher.get_by_role("link", name="Saturday coders").click()
     with teacher.expect_download() as download:
         teacher.get_by_role("link", name="Download the marks").click()
+    quiet_console[:] = [m for m in quiet_console if "status of 422" not in m]  # the two mistakes made on purpose
     assert "9 of 10" in download.value.path().read_text("utf-8-sig")
     assert problems == []
 

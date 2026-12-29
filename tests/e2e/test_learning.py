@@ -3,11 +3,11 @@
 import re
 
 import pytest
-from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import expect
 
 from khanya.tutor.challenge_bank import CHALLENGES
 from khanya.web import PYODIDE_VERSION
+from tests.e2e.conftest import faults
 
 BANK = {c["id"]: c for c in CHALLENGES}
 
@@ -94,6 +94,7 @@ def test_a_name_with_html_in_it_is_only_text(page, sign_up):
 
 PAGES = [
     "/",
+    "/study",
     "/courses",
     "/courses/python",
     "/lessons/python-1",
@@ -112,15 +113,49 @@ def test_every_page_fits_a_small_phone_and_passes_the_accessibility_checks(page,
     page.set_viewport_size({"width": 360, "height": 740})
     sign_up()
     page.request.post("/courses/python/start", headers={"Sec-Fetch-Site": "same-origin"})
-    faults = []
+    problems = []
     for path in PAGES:
         page.goto(path)
-        too_wide = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
-        if too_wide > 0:
-            faults.append(f"{path} scrolls sideways by {too_wide}px")
-        faults += [f"{path}: {v['id']} {[n['target'] for n in v['nodes']][:3]}" for v in Axe().run(page).response["violations"]]
+        problems += faults(page)
         shot(f"phone-{scheme}{path.replace('/', '-')}")
-    assert faults == []
+    assert problems == []
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_the_pages_before_signing_in_fit_and_pass_too(page, shot, quiet_console, scheme):
+    page.emulate_media(color_scheme=scheme)
+    page.set_viewport_size({"width": 360, "height": 740})
+    problems = []
+    for path in ("/", "/signup", "/signin", "/privacy", "/no-such-page"):
+        page.goto(path)
+        problems += faults(page)
+        shot(f"visitor-{scheme}{path.replace('/', '-')}")
+    quiet_console[:] = [m for m in quiet_console if "status of 404" not in m]  # the page that isn't there
+    assert problems == []
+
+
+@pytest.mark.parametrize("size", [(1280, 860), (360, 740)])
+def test_the_study_helper_plans_teaches_and_starts_a_quiz(page, sign_up, shot, size):
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    sign_up()
+    page.request.post("/courses/python/start", headers={"Sec-Fetch-Site": "same-origin"})
+    page.request.post(
+        "/practice/attempts",
+        headers={"Sec-Fetch-Site": "same-origin"},
+        data={"challenge_id": "py-2", "tests_passed": 1, "tests_total": 4},
+    )
+    page.get_by_role("link", name="Study").click()
+    page.get_by_role("button", name="How am I doing?").click()
+    talk = page.get_by_role("log")
+    expect(talk).to_contain_text("needs work, 25%")
+    page.get_by_label("Your question").fill("explain dictionaries")
+    page.keyboard.press("Enter")
+    expect(talk).to_contain_text("Watch for:")
+    shot(f"study-{size[0]}")
+    problems = faults(page)
+    talk.get_by_role("button", name="Quiz me: lists and dictionaries").last.click()
+    expect(page.get_by_text("You found this hard")).to_be_visible()
+    assert problems == []
 
 
 def test_the_keyboard_reaches_the_content_and_leaves_the_editor(page, sign_up):

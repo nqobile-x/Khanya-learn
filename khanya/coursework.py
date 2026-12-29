@@ -96,7 +96,7 @@ def as_lesson(work: Coursework) -> Lesson:
         b["track"],
         work.position,
         work.title,
-        b["goal"],
+        f"After this lesson, you can {b['goal'].rstrip('.')}.",
         b["starter"],
         Notes(b["idea"], tuple(b["points"]), b["watch"]),
         TRACKS[b["track"]].runs_in_browser,

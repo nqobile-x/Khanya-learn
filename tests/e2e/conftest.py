@@ -10,6 +10,7 @@ import urllib.request
 from pathlib import Path
 
 import pytest
+from axe_playwright_python.sync_playwright import Axe
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ROOT / "reports" / "screenshots"
@@ -56,6 +57,15 @@ def base_url(site):
     yield url
     server.terminate()
     server.wait(10)
+
+
+def faults(page) -> list[str]:
+    """Sideways scrolling and accessibility mistakes on the page that is open now."""
+    wide = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    found = [f"{page.url} scrolls sideways by {wide}px"] if wide > 0 else []
+    return found + [
+        f"{page.url}: {v['id']} {[n['target'] for n in v['nodes']][:3]}" for v in Axe().run(page).response["violations"]
+    ]
 
 
 def _watch(page, problems: list) -> None:
